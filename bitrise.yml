@@ -1,0 +1,62 @@
+format_version: "13"
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: flutter
+
+meta:
+  bitrise.io:
+    stack: ubuntu-noble-24.04-bitrise-2025-android
+    machine_type_id: standard
+
+app:
+  envs:
+    - FLUTTER_VERSION: 3.47.9
+
+trigger_map:
+  - push_branch: main
+    workflow: release
+  - pull_request_target_branch: main
+    workflow: check
+
+workflows:
+  check:
+    summary: Analyze and test every pull request into main.
+    steps:
+      - git-clone@8: {}
+      - flutter-installer@0:
+          inputs:
+            - version: $FLUTTER_VERSION
+            - is_update: "false"
+      - restore-dart-cache@1: {}
+      - script@1:
+          title: flutter pub get
+          inputs:
+            - content: |
+                #!/usr/bin/env bash
+                set -ex
+                flutter pub get
+      - flutter-analyze@0:
+          inputs:
+            - project_location: $BITRISE_SOURCE_DIR
+      - flutter-test@1:
+          inputs:
+            - project_location: $BITRISE_SOURCE_DIR
+      - save-dart-cache@1: {}
+
+  release:
+    summary: Analyze, test, build and sign the release APK on every push to main.
+    before_run:
+      - check
+    steps:
+      - flutter-build@0:
+          inputs:
+            - project_location: $BITRISE_SOURCE_DIR
+            - platform: android
+            - android_output_type: apk
+            - android_additional_params: --release
+      - sign-apk@1:
+          run_if: '{{getenv "BITRISEIO_ANDROID_KEYSTORE_URL" | ne ""}}'
+          inputs:
+            - android_app: $BITRISE_APK_PATH
+      - deploy-to-bitrise-io@2:
+          inputs:
+            - deploy_path: $BITRISE_APK_PATH
