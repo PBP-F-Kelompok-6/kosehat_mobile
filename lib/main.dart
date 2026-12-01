@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:pbp_django_auth/pbp_django_auth.dart';
+import 'package:provider/provider.dart';
 import 'package:kosehat_mobile/screens/menu.dart';
 
 void main() {
@@ -10,13 +12,19 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'KoSehat Mobile',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-        useMaterial3: true,
+    // One CookieRequest for the whole app, so the Django session cookie set at
+    // login is reused by every module. Read it with
+    // `context.watch<CookieRequest>()` or `context.read<CookieRequest>()`.
+    return Provider(
+      create: (_) => CookieRequest(),
+      child: MaterialApp(
+        title: 'KoSehat Mobile',
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+          useMaterial3: true,
+        ),
+        home: const MyHomePage(),
       ),
-      home: const MyHomePage(),
     );
   }
 }
