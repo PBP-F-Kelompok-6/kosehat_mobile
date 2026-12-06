@@ -5,6 +5,7 @@ import 'package:kosehat_mobile/screens/meal_planner_page.dart';
 import 'package:kosehat_mobile/screens/habit_tracker_page.dart';
 import 'package:kosehat_mobile/screens/dashboard_analytics_page.dart';
 import 'package:kosehat_mobile/screens/recipe_catalog_page.dart';
+import 'package:kosehat_mobile/eco_actions/eco_pages.dart';
 
 class LeftDrawer extends StatelessWidget {
   const LeftDrawer({super.key});
@@ -102,6 +103,18 @@ class LeftDrawer extends StatelessWidget {
                 context,
                 MaterialPageRoute(
                   builder: (context) => const RecipeCatalogPage(),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.eco_outlined),
+            title: const Text('Eco Actions'),
+            onTap: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const EcoOverviewPage(),
                 ),
               );
             },
