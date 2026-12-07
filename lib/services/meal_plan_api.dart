@@ -1,0 +1,65 @@
+import 'package:kosehat_mobile/config/api_config.dart';
+import 'package:kosehat_mobile/models/meal_plan.dart';
+import 'package:pbp_django_auth/pbp_django_auth.dart';
+
+class MealPlanApi {
+  const MealPlanApi(this.request);
+  final CookieRequest request;
+  Future<List<MealPlan>> fetchPlans() async {
+    final response = await request.get(ApiConfig.url('/meal/api/plans/'));
+    if (response is Map<String, dynamic> &&
+        (response['status'] == false || response['success'] == false)) {
+      throw MealPlanApiException(_message(response));
+    }
+    final dynamic rows = response is List
+        ? response
+        : response is Map<String, dynamic>
+        ? response['plans'] ??
+              response['meals'] ??
+              response['results'] ??
+              response['data']
+        : null;
+    if (rows is! List)
+      throw const FormatException('Respons daftar rencana makan tidak valid.');
+    return rows
+        .whereType<Map>()
+        .map((row) => MealPlan.fromJson(Map<String, dynamic>.from(row)))
+        .toList();
+  }
+
+  Future<void> createPlan(MealPlan plan) async {
+    final csrf = request.cookies['csrftoken']?.value;
+    if (csrf != null && csrf.isNotEmpty) request.headers['X-CSRFToken'] = csrf;
+    try {
+      final response = await request.post(
+        ApiConfig.url('/meal/api/create-flutter/'),
+        plan.toJson().map(
+          (key, value) => MapEntry(key, value?.toString() ?? ''),
+        ),
+      );
+      if (response is Map<String, dynamic> &&
+          (response['status'] == false || response['success'] == false)) {
+        throw MealPlanApiException(_message(response));
+      }
+      if (response is! Map && response is! List)
+        throw const FormatException(
+          'Respons simpan rencana makan tidak valid.',
+        );
+    } finally {
+      request.headers.remove('X-CSRFToken');
+    }
+  }
+
+  String _message(Map<String, dynamic> response) {
+    final value =
+        response['message'] ?? response['detail'] ?? response['error'];
+    return value is String && value.isNotEmpty
+        ? value
+        : 'Permintaan rencana makan gagal.';
+  }
+}
+
+class MealPlanApiException implements Exception {
+  const MealPlanApiException(this.message);
+  final String message;
+}
