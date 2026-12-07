@@ -3,6 +3,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:kosehat_mobile/config/api_config.dart';
 import 'package:kosehat_mobile/models/education_article.dart';
+import 'package:kosehat_mobile/screens/recipe_catalog_style.dart';
 
 class EducationArticleList extends StatefulWidget {
   const EducationArticleList({super.key});
@@ -34,49 +35,95 @@ class _EducationArticleListState extends State<EducationArticleList> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: Text('Memuat artikel...'));
+          return const RecipeMessage(message: 'Memuat artikel...');
         }
         if (snapshot.hasError) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('Artikel gagal dimuat.'),
-                TextButton(
-                  onPressed: () => setState(() => _future = _fetch()),
-                  child: const Text('Coba lagi'),
-                ),
-              ],
-            ),
+          return RecipeMessage(
+            message: 'Artikel gagal dimuat.',
+            onRetry: () => setState(() => _future = _fetch()),
           );
         }
         final articles = snapshot.data!;
         if (articles.isEmpty) {
-          return const Center(child: Text('Belum ada artikel.'));
+          return const RecipeMessage(message: 'Belum ada artikel.');
         }
-        return ListView.builder(
+        return ListView(
           padding: const EdgeInsets.all(16),
-          itemCount: articles.length,
-          itemBuilder: (context, index) {
-            final article = articles[index];
-            return Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              child: ListTile(
-                title: Text(article.title),
-                subtitle: Text(
-                  '${article.category} · ${article.readTimeMinutes} menit baca\n${article.snippet}',
-                ),
-                isThreeLine: true,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        EducationArticleDetailPage(articleId: article.id),
+          children: [
+            RecipePanel(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Belajar 5 menit',
+                          style: RecipeText.heading,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: RecipeColors.tagBackground,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.menu_book_outlined,
+                          size: 20,
+                          color: RecipeColors.tagText,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  for (var index = 0; index < articles.length; index++) ...[
+                    if (index > 0) const Divider(color: RecipeColors.border),
+                    InkWell(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => EducationArticleDetailPage(
+                            articleId: articles[index].id,
+                          ),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              articles[index].title,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: RecipeColors.textDark,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              articles[index].snippet,
+                              style: RecipeText.muted,
+                            ),
+                            const SizedBox(height: 6),
+                            RecipeMetaLine(
+                              color: RecipeColors.accent,
+                              parts: [
+                                '${articles[index].readTimeMinutes} menit',
+                                articles[index].category,
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            );
-          },
+            ),
+          ],
         );
       },
     );
@@ -116,43 +163,45 @@ class _EducationArticleDetailPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Edukasi'),
-        backgroundColor: Colors.teal,
-        foregroundColor: Colors.white,
-      ),
+      backgroundColor: RecipeColors.background,
+      appBar: recipeAppBar(title: const RecipeBrandTitle(title: 'Edukasi')),
       body: FutureBuilder<EducationArticle>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: Text('Memuat artikel...'));
+            return const RecipeMessage(message: 'Memuat artikel...');
           }
           if (snapshot.hasError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Artikel gagal dimuat.'),
-                  TextButton(
-                    onPressed: () => setState(() => _future = _fetch()),
-                    child: const Text('Coba lagi'),
-                  ),
-                ],
-              ),
+            return RecipeMessage(
+              message: 'Artikel gagal dimuat.',
+              onRetry: () => setState(() => _future = _fetch()),
             );
           }
           final article = snapshot.data!;
-          final textTheme = Theme.of(context).textTheme;
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Text(article.title, style: textTheme.headlineSmall),
-              const SizedBox(height: 8),
-              Text(
-                '${article.category} · ${article.readTimeMinutes} menit baca · ${article.createdAt}',
+              RecipePanel(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    RecipeTagPill(label: article.category),
+                    const SizedBox(height: 10),
+                    Text(article.title, style: RecipeText.heading),
+                    const SizedBox(height: 8),
+                    RecipeMetaLine(
+                      color: RecipeColors.accent,
+                      parts: [
+                        '${article.readTimeMinutes} menit baca',
+                        article.createdAt,
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(article.content, style: RecipeText.body),
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
-              Text(article.content),
             ],
           );
         },
