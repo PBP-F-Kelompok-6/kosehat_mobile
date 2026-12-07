@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kosehat_mobile/main.dart';
+import 'package:kosehat_mobile/screens/menu.dart';
+import 'package:provider/provider.dart';
+import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:kosehat_mobile/eco_actions/preview_repository.dart';
 import 'package:kosehat_mobile/eco_actions/models.dart';
 
@@ -8,7 +10,12 @@ void main() {
   testWidgets(
     'explicit preview flag opens overview and check-in without network',
     (tester) async {
-      await tester.pumpWidget(const MyApp());
+      await tester.pumpWidget(
+        Provider<CookieRequest>(
+          create: (_) => CookieRequest(),
+          child: const MaterialApp(home: MyHomePage()),
+        ),
+      );
       await tester.tap(find.byTooltip('Open navigation menu'));
       await tester.pumpAndSettle();
       await tester.drag(find.byType(Drawer), const Offset(0, -300));
@@ -37,7 +44,12 @@ void main() {
         waste: {},
       ),
     );
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(
+      Provider<CookieRequest>(
+        create: (_) => CookieRequest(),
+        child: const MaterialApp(home: MyHomePage()),
+      ),
+    );
     await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(Drawer), const Offset(0, -300));
