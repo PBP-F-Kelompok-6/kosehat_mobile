@@ -3,6 +3,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:kosehat_mobile/config/api_config.dart';
 import 'package:kosehat_mobile/models/recipe.dart';
+import 'package:kosehat_mobile/screens/recipe_detail_page.dart';
 import 'package:kosehat_mobile/widgets/left_drawer.dart';
 
 class RecipeFilterOption {
@@ -63,9 +64,8 @@ class _RecipeCatalogPageState extends State<RecipeCatalogPage> {
       'max_time': _filter.maxTime,
       'page': '$_page',
     }..removeWhere((key, value) => value.isEmpty);
-    final uri = Uri.parse(
-      ApiConfig.url('/catalog/api/filter/'),
-    ).replace(queryParameters: params);
+    final uri = Uri.parse(ApiConfig.url('/catalog/api/filter/'))
+        .replace(queryParameters: params);
     final response = await request.get(uri.toString());
     return RecipePage.fromJson(response as Map<String, dynamic>);
   }
@@ -196,50 +196,58 @@ class RecipeCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty)
-            Image.network(
-              recipe.imageUrl!,
-              height: 160,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-              errorBuilder: (context, error, stackTrace) => const SizedBox(
+      child: InkWell(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => RecipeDetailPage(recipeId: recipe.id),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty)
+              Image.network(
+                recipe.imageUrl!,
                 height: 160,
-                child: Center(child: Icon(Icons.restaurant, size: 48)),
+                width: double.infinity,
+                fit: BoxFit.cover,
+                webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+                errorBuilder: (context, error, stackTrace) => const SizedBox(
+                  height: 160,
+                  child: Center(child: Icon(Icons.restaurant, size: 48)),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    recipe.title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    recipe.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 12,
+                    children: [
+                      Text('${recipe.prepTimeMinutes} menit'),
+                      Text(recipe.estimatedCostFormatted),
+                      Text('${recipe.proteinGrams} g protein'),
+                      Text(recipe.tag),
+                    ],
+                  ),
+                ],
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  recipe.title,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  recipe.description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 12,
-                  children: [
-                    Text('${recipe.prepTimeMinutes} menit'),
-                    Text(recipe.estimatedCostFormatted),
-                    Text('${recipe.proteinGrams} g protein'),
-                    Text(recipe.tag),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
