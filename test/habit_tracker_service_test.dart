@@ -30,6 +30,22 @@ void main() {
     expect(request.lastPostData, {'amount_ml': '500'});
   });
 
+  test('explains when the API response is not JSON', () async {
+    final request = _FakeHabitRequest()..throwNonJson = true;
+    final service = HabitService(request);
+
+    await expectLater(
+      service.fetchHabits(date: DateTime(2026, 12, 9)),
+      throwsA(
+        isA<HabitApiException>().having(
+          (error) => error.message,
+          'message',
+          contains('response bukan JSON'),
+        ),
+      ),
+    );
+  });
+
   testWidgets('renders the habit dashboard response', (tester) async {
     await tester.pumpWidget(
       Provider<CookieRequest>.value(
@@ -63,6 +79,8 @@ void main() {
 }
 
 class _FakeHabitRequest extends CookieRequest {
+  dynamic getResponse = _dashboardResponse();
+  bool throwNonJson = false;
   String? lastGetUrl;
   String? lastPostUrl;
   Map<String, String>? lastPostData;
@@ -70,7 +88,10 @@ class _FakeHabitRequest extends CookieRequest {
   @override
   Future<dynamic> get(String url) async {
     lastGetUrl = url;
-    return _dashboardResponse();
+    if (throwNonJson) {
+      throw const FormatException('HTML response');
+    }
+    return getResponse;
   }
 
   @override

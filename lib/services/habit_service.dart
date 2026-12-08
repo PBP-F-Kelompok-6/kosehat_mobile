@@ -27,8 +27,15 @@ class HabitService {
   static const _hydrationPath = '/habit-tracker/api/hydration/add/';
 
   Future<HabitDashboard> fetchHabits({DateTime? date}) async {
-    final response = await request.get(_withDate(_habitsPath, date));
-    return HabitDashboard.fromJson(_responseMap(response));
+    try {
+      final response = await request.get(_withDate(_habitsPath, date));
+      return HabitDashboard.fromJson(_responseMap(response));
+    } on FormatException {
+      throw const HabitApiException(
+        'API habit mengembalikan response bukan JSON. Periksa endpoint '
+        'dan session login backend.',
+      );
+    }
   }
 
   Future<void> addHabit({
@@ -93,8 +100,15 @@ class HabitService {
     String path,
     Map<String, String> data,
   ) async {
-    final response = await request.post(ApiConfig.url(path), data);
-    return _responseMap(response);
+    try {
+      final response = await request.post(ApiConfig.url(path), data);
+      return _responseMap(response);
+    } on FormatException {
+      throw const HabitApiException(
+        'API habit mengembalikan response bukan JSON. Periksa endpoint '
+        'dan session login backend.',
+      );
+    }
   }
 
   Map<String, dynamic> _responseMap(dynamic response) {
