@@ -41,8 +41,23 @@ void main() {
 
     expect(find.text('Kebiasaan hari ini'), findsOneWidget);
     expect(find.text('Jalan kaki'), findsOneWidget);
+
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Hidrasi'),
+      300,
+      scrollable: scrollable,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Hidrasi'), findsOneWidget);
     expect(find.text('Kualitas tidur'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Konsistensi mingguan'),
+      300,
+      scrollable: scrollable,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Konsistensi mingguan'), findsOneWidget);
   });
 }
