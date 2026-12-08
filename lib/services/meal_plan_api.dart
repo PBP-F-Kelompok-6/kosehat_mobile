@@ -5,8 +5,16 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 class MealPlanApi {
   const MealPlanApi(this.request);
   final CookieRequest request;
+
   Future<List<MealPlan>> fetchPlans() async {
-    final response = await request.get(ApiConfig.url('/meal/api/plans/'));
+    dynamic response;
+    try {
+      response = await request.get(ApiConfig.url('/meal/api/plans/'));
+    } on FormatException {
+      throw const MealPlanApiException(
+        'Server mengirim halaman HTML, bukan JSON. Endpoint GET /meal/api/plans/ belum tersedia atau URL backend belum tepat.',
+      );
+    }
     if (response is Map<String, dynamic> &&
         (response['status'] == false || response['success'] == false)) {
       throw MealPlanApiException(_message(response));
@@ -19,8 +27,11 @@ class MealPlanApi {
               response['results'] ??
               response['data']
         : null;
-    if (rows is! List)
-      throw const FormatException('Respons daftar rencana makan tidak valid.');
+    if (rows is! List) {
+      throw const MealPlanApiException(
+        'Format respons daftar menu tidak cocok. API harus mengembalikan JSON berupa daftar rencana makan.',
+      );
+    }
     return rows
         .whereType<Map>()
         .map((row) => MealPlan.fromJson(Map<String, dynamic>.from(row)))
@@ -41,10 +52,15 @@ class MealPlanApi {
           (response['status'] == false || response['success'] == false)) {
         throw MealPlanApiException(_message(response));
       }
-      if (response is! Map && response is! List)
-        throw const FormatException(
-          'Respons simpan rencana makan tidak valid.',
+      if (response is! Map && response is! List) {
+        throw const MealPlanApiException(
+          'Server belum mengembalikan JSON. Pastikan endpoint POST /meal/api/create-flutter/ sudah tersedia.',
         );
+      }
+    } on FormatException {
+      throw const MealPlanApiException(
+        'Server mengirim halaman HTML, bukan JSON. Endpoint POST /meal/api/create-flutter/ belum tersedia atau URL backend belum tepat.',
+      );
     } finally {
       request.headers.remove('X-CSRFToken');
     }
