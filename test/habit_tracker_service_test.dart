@@ -46,6 +46,56 @@ void main() {
     );
   });
 
+  testWidgets('submits the hydration form', (tester) async {
+    final request = _FakeHabitRequest();
+    await tester.pumpWidget(
+      Provider<CookieRequest>.value(
+        value: request,
+        child: const MaterialApp(home: HabitTrackerPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Hidrasi'),
+      300,
+      scrollable: scrollable,
+    );
+    await tester.tap(find.text('+ Air'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(request.lastPostUrl,
+        contains('/habit-tracker/api/hydration/add/'));
+    expect(request.lastPostData, {'amount_ml': '500'});
+  });
+
+  testWidgets('submits the exercise habit form', (tester) async {
+    final request = _FakeHabitRequest();
+    await tester.pumpWidget(
+      Provider<CookieRequest>.value(
+        value: request,
+        child: const MaterialApp(home: HabitTrackerPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Catat olahraga'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(request.lastPostUrl, endsWith('/habit-tracker/api/add/'));
+    expect(request.lastPostData, {
+      'title': 'Olahraga ringan',
+      'category': 'exercise',
+      'target_value': '1',
+      'unit': 'kali',
+    });
+  });
+
   testWidgets('renders the habit dashboard response', (tester) async {
     await tester.pumpWidget(
       Provider<CookieRequest>.value(
