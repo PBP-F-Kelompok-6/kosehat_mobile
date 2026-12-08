@@ -594,22 +594,84 @@ class _CreateMealPlanPageState extends State<CreateMealPlanPage> {
   final _name = TextEditingController();
   final _cost = TextEditingController(text: '0');
   final _calories = TextEditingController();
+  final _ingredients = TextEditingController();
   final _packaging = TextEditingController(text: '0');
   final _notes = TextEditingController();
   DateTime _date = DateTime.now();
   String _mealType = 'sarapan';
   bool _isHomemade = true;
   bool _saving = false;
+  bool _estimating = false;
   String? _error;
+  String? _estimateError;
+  int? _estimatedKcal;
+  List<Map<String, dynamic>> _estimatedItems = [];
 
   @override
   void dispose() {
     _name.dispose();
     _cost.dispose();
     _calories.dispose();
+    _ingredients.dispose();
     _packaging.dispose();
     _notes.dispose();
     super.dispose();
+  }
+
+  Future<void> _estimateCalories() async {
+    if (_estimating || _ingredients.text.trim().isEmpty) {
+      setState(
+        () =>
+            _estimateError = 'Isi bahan terlebih dahulu, satu bahan per baris.',
+      );
+      return;
+    }
+    setState(() {
+      _estimating = true;
+      _estimateError = null;
+      _estimatedKcal = null;
+      _estimatedItems = [];
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Sedang menghitung kalori…'),
+          duration: Duration(seconds: 20),
+        ),
+      );
+    try {
+      final result = await widget.api.estimateCalories(
+        _ingredients.text.trim(),
+      );
+      final kcal = (result['kcal'] as num).round();
+      final rawItems = result['items'] as List;
+      if (!mounted) return;
+      setState(() {
+        _estimatedKcal = kcal;
+        _calories.text = kcal.toString();
+        _estimatedItems = rawItems
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+        _estimating = false;
+      });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('Estimasi selesai: $kcal kkal')));
+    } on Exception catch (e) {
+      if (!mounted) return;
+      final message = e is MealPlanApiException
+          ? e.message
+          : 'Estimasi gagal: $e';
+      setState(() {
+        _estimating = false;
+        _estimateError = message;
+      });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   String? _integer(String? value, {bool optional = false}) {
@@ -770,6 +832,102 @@ class _CreateMealPlanPageState extends State<CreateMealPlanPage> {
                 icon: Icons.payments_outlined,
               ),
               validator: (v) => _integer(v),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE5E1D0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'HITUNG KALORI OTOMATIS',
+                    style: TextStyle(
+                      color: Color(0xFF738238),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _ingredients,
+                    minLines: 2,
+                    maxLines: 5,
+                    decoration: _decoration(
+                      'Bahan dan takaran (gram)',
+                      hint: 'cooked white rice, 150\negg, 50',
+                      helper: 'Satu bahan per baris, nama bahan dalam bahasa Inggris. Maksimal 10 bahan.',
+                      icon: Icons.science_outlined,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _olive,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                      onPressed: _estimating || _saving
+                          ? null
+                          : () {
+                              FocusScope.of(context).unfocus();
+                              _estimateCalories();
+                            },
+                      icon: _estimating
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.calculate_outlined),
+                      label: Text(
+                        _estimating ? 'Menghitung…' : 'Hitung kalori',
+                      ),
+                    ),
+                  ),
+                  if (_estimatedKcal != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Estimasi: $_estimatedKcal kkal',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: _oliveDark,
+                      ),
+                    ),
+                    ..._estimatedItems.map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '${item['name']} — ${item['grams']} g: ${item['kcal']} kkal',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.brown.shade600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (_estimateError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _estimateError!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             TextFormField(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:kosehat_mobile/config/api_config.dart';
 import 'package:kosehat_mobile/models/meal_plan.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
@@ -36,6 +38,39 @@ class MealPlanApi {
         .whereType<Map>()
         .map((row) => MealPlan.fromJson(Map<String, dynamic>.from(row)))
         .toList();
+  }
+
+  Future<Map<String, dynamic>> estimateCalories(String ingredients) async {
+    final csrf = request.cookies['csrftoken']?.value;
+    if (csrf != null && csrf.isNotEmpty) request.headers['X-CSRFToken'] = csrf;
+    try {
+      final response = await request
+          .post(ApiConfig.url('/meal-planner/hitung-kalori/'), {
+            'ingredients': ingredients,
+          })
+          .timeout(const Duration(seconds: 20));
+      if (response is Map<String, dynamic>) {
+        if (response['error'] is String) {
+          throw MealPlanApiException(response['error'] as String);
+        }
+        if (response['kcal'] is num && response['items'] is List) {
+          return response;
+        }
+      }
+      throw const MealPlanApiException(
+        'Respons estimasi kalori dari server tidak valid.',
+      );
+    } on TimeoutException {
+      throw const MealPlanApiException(
+        'Server terlalu lama merespons. Pastikan Django berjalan dan coba lagi.',
+      );
+    } on FormatException {
+      throw MealPlanApiException(
+        'Server ${ApiConfig.baseUrl} mengirim HTML, bukan JSON. Jika Django berjalan lokal, hentikan Flutter lalu jalankan dengan --dart-define=KOSEHAT_BASE_URL=http://localhost:8000.',
+      );
+    } finally {
+      request.headers.remove('X-CSRFToken');
+    }
   }
 
   Future<void> createPlan(MealPlan plan) async {
