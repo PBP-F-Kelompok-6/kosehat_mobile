@@ -302,10 +302,23 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
   Widget _buildHabitTile(HabitEntry habit) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: CircleAvatar(
-        backgroundColor: habit.isCompleted ? Colors.teal : Colors.teal.shade50,
-        foregroundColor: habit.isCompleted ? Colors.white : Colors.teal,
-        child: Icon(_categoryIcon(habit.category)),
+      leading: SizedBox(
+        width: 48,
+        height: 48,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Image.asset(
+            _categoryAsset(habit.category),
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Container(
+              color: habit.isCompleted ? Colors.teal : Colors.teal.shade50,
+              child: Icon(
+                Icons.check,
+                color: habit.isCompleted ? Colors.white : Colors.teal,
+              ),
+            ),
+          ),
+        ),
       ),
       title: Text(habit.title),
       subtitle: Text('${habit.currentValue}/${habit.targetValue} ${habit.unit} '
@@ -424,16 +437,20 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
     );
   }
 
-  IconData _categoryIcon(String category) {
+  String _categoryAsset(String category) {
     switch (category) {
       case 'water':
-        return Icons.water_drop_outlined;
+        return 'assets/habit_icons/water.png';
       case 'sleep':
-        return Icons.bedtime_outlined;
+        return 'assets/habit_icons/sleep.png';
       case 'exercise':
-        return Icons.directions_run;
+        return 'assets/habit_icons/exercise.png';
+      case 'food':
+        return 'assets/habit_icons/food.png';
+      case 'mindfulness':
+        return 'assets/habit_icons/mindfulness.png';
       default:
-        return Icons.check;
+        return 'assets/habit_icons/mindfulness.png';
     }
   }
 
