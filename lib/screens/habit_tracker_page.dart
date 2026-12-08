@@ -160,7 +160,7 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
           children: [
             Text('TRACKER KESEHATAN',
                 style: TextStyle(
-                    color: _olive.withOpacity(0.75),
+                    color: _olive.withValues(alpha: 0.75),
                     letterSpacing: 1.1,
                     fontSize: 12,
                     fontWeight: FontWeight.bold)),
@@ -184,7 +184,7 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: 7,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final date = start.add(Duration(days: index));
           final selected = date.year == _selectedDate.year &&
@@ -310,7 +310,7 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
           child: Image.asset(
             _categoryAsset(habit.category),
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(
+            errorBuilder: (_, _, _) => Container(
               color: habit.isCompleted ? Colors.teal : Colors.teal.shade50,
               child: Icon(
                 Icons.check,
@@ -419,7 +419,7 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: _yellow.withOpacity(0.45),
+                color: _yellow.withValues(alpha: 0.45),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Row(
