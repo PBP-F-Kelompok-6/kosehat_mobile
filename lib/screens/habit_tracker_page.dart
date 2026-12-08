@@ -14,11 +14,16 @@ class HabitTrackerPage extends StatefulWidget {
 }
 
 class _HabitTrackerPageState extends State<HabitTrackerPage> {
+  static const _olive = Color(0xFF3F4A17);
+  static const _cream = Color(0xFFF4F3EA);
+  static const _yellow = Color(0xFFF3DF83);
+
   HabitService? _service;
   HabitDashboard? _dashboard;
   String? _errorMessage;
   bool _loading = true;
   bool _actionInProgress = false;
+  DateTime _selectedDate = DateTime.now();
 
   @override
   void didChangeDependencies() {
@@ -34,7 +39,7 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
       _errorMessage = null;
     });
     try {
-      final dashboard = await _service!.fetchHabits();
+      final dashboard = await _service!.fetchHabits(date: _selectedDate);
       if (mounted) setState(() => _dashboard = dashboard);
     } on HabitApiException catch (error) {
       if (mounted) setState(() => _errorMessage = error.message);
@@ -128,6 +133,8 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
           _buildIntro(dashboard),
+          const SizedBox(height: 12),
+          _buildDateSelector(),
           const SizedBox(height: 16),
           _buildSummary(dashboard.summary),
           const SizedBox(height: 16),
@@ -136,6 +143,8 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
           _buildHydrationCard(dashboard.summary.hydration),
           const SizedBox(height: 12),
           _buildSleepCard(dashboard.summary.sleep),
+          const SizedBox(height: 12),
+          _buildConsistencyCard(dashboard.summary.weeklyConsistency),
         ],
       ),
     );
@@ -143,15 +152,17 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
 
   Widget _buildIntro(HabitDashboard dashboard) {
     return Card(
-      color: Colors.teal.shade50,
+      color: _cream,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Tracker kesehatan',
+            Text('TRACKER KESEHATAN',
                 style: TextStyle(
-                    color: Colors.teal.shade800,
+                    color: _olive.withOpacity(0.75),
+                    letterSpacing: 1.1,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             const Text('Catat kebiasaan sehatmu hari ini.',
@@ -164,22 +175,103 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
     );
   }
 
+  Widget _buildDateSelector() {
+    final start = _selectedDate.subtract(
+      Duration(days: _selectedDate.weekday - 1),
+    );
+    return SizedBox(
+      height: 72,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: 7,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final date = start.add(Duration(days: index));
+          final selected = date.year == _selectedDate.year &&
+              date.month == _selectedDate.month &&
+              date.day == _selectedDate.day;
+          return InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () {
+              setState(() => _selectedDate = date);
+              _loadDashboard();
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 52,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: selected ? _olive : Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: selected ? _olive : Colors.black12,
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    _weekdayLabel(date.weekday),
+                    style: TextStyle(
+                      color: selected ? Colors.white70 : Colors.black54,
+                      fontSize: 11,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${date.day}',
+                    style: TextStyle(
+                      color: selected ? Colors.white : _olive,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  String _weekdayLabel(int weekday) {
+    const labels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    return labels[weekday - 1];
+  }
+
   Widget _buildSummary(HabitSummary summary) {
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: _SummaryCard(
-            label: 'Selesai',
-            value: '${summary.completed}/${summary.total}',
-            icon: Icons.check_circle_outline,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: _SummaryCard(
+                label: 'Selesai',
+                value: '${summary.completed}/${summary.total}',
+                icon: Icons.check_circle_outline,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _SummaryCard(
+                label: 'Streak aktif',
+                value: '${summary.streak} hari',
+                icon: Icons.local_fire_department_outlined,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _SummaryCard(
-            label: 'Streak aktif',
-            value: '${summary.streak} hari',
-            icon: Icons.local_fire_department_outlined,
+        const SizedBox(height: 12),
+        Card(
+          color: Colors.white,
+          child: ListTile(
+            leading: const Icon(Icons.schedule, color: _olive),
+            title: const Text('Waktu fokus'),
+            subtitle: Text('Target ${summary.focusTarget}'),
+            trailing: Text(
+              summary.focusTime,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
         ),
       ],
@@ -237,6 +329,7 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
 
   Widget _buildHydrationCard(HydrationSummary hydration) {
     return Card(
+      color: const Color(0xFFE5F2F8),
       child: ListTile(
         leading: const Icon(Icons.water_drop_outlined, color: Colors.blue),
         title: const Text('Hidrasi'),
@@ -251,12 +344,82 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
 
   Widget _buildSleepCard(SleepSummary sleep) {
     return Card(
+      color: const Color(0xFFE8E8F8),
       child: ListTile(
         leading: const Icon(Icons.bedtime_outlined, color: Colors.indigo),
         title: const Text('Kualitas tidur'),
         subtitle: Text('${sleep.lastNight} - target ${sleep.target}'),
         trailing: Text(sleep.status.isEmpty ? '-' : sleep.status),
         onTap: _actionInProgress ? null : _showSleepDialog,
+      ),
+    );
+  }
+
+  Widget _buildConsistencyCard(List<WeeklyConsistency> consistency) {
+    if (consistency.isEmpty) return const SizedBox.shrink();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Konsistensi mingguan',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 120,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: consistency.map((item) {
+                  final height =
+                      20.0 + (item.percent.clamp(0, 100) * 0.8).toDouble();
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text('${item.percent}%',
+                              style: const TextStyle(fontSize: 10)),
+                          const SizedBox(height: 4),
+                          Container(
+                            height: height,
+                            decoration: BoxDecoration(
+                              color: item.isCurrent ? _olive : const Color(0xFFE3EAC2),
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(7),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(item.dayName, style: const TextStyle(fontSize: 10)),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _yellow.withOpacity(0.45),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.auto_awesome, color: _olive),
+                  SizedBox(width: 8),
+                  Expanded(child: Text('Konsistensi kecil setiap hari membantu '
+                      'membentuk kebiasaan yang lebih sehat.')),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
