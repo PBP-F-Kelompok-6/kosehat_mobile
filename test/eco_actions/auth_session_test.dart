@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:kosehat_mobile/screens/menu.dart';
 import 'package:kosehat_mobile/eco_actions/eco_pages.dart';
@@ -14,6 +16,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 class SessionRequest extends CookieRequest {
   final urls = <String>[];
   String? usedCsrf;
+  String? usedReferer;
   @override
   Future init() async {}
   @override
@@ -30,6 +33,9 @@ class SessionRequest extends CookieRequest {
   Future<dynamic> get(String url) async {
     urls.add(url);
     expect(headers['cookie'], contains('sessionid=test-session'));
+    if (url.endsWith('/auth/api/csrf/')) {
+      return {'status': true, 'csrfToken': 'fresh-csrf'};
+    }
     if (url.contains('/eco-actions/api/check-ins/')) {
       return {'ok': true, 'check_ins': []};
     }
@@ -53,6 +59,7 @@ class SessionRequest extends CookieRequest {
   Future<dynamic> postJson(String url, dynamic data) async {
     urls.add(url);
     usedCsrf = headers['X-CSRFToken'];
+    usedReferer = headers['Referer'];
     expect(headers['cookie'], contains('sessionid=test-session'));
     final input = jsonDecode(data as String) as Map<String, dynamic>;
     return {
@@ -92,13 +99,65 @@ void main() {
         ),
       );
       expect(saved.totalPoints, 0);
-      expect(request.usedCsrf, 'test-csrf');
+      expect(request.usedCsrf, 'fresh-csrf');
+      expect(request.usedReferer, Uri.parse(ApiConfig.baseUrl).origin);
+      expect(request.headers.containsKey('Referer'), isFalse);
       expect(request.urls[0], ApiConfig.url('/auth/api/login/'));
       expect(
         request.urls[1],
         startsWith(ApiConfig.url('/eco-actions/api/weekly-summary/')),
       );
-      expect(request.urls[2], ApiConfig.url('/eco-actions/api/check-ins/'));
+      expect(request.urls[2], ApiConfig.url('/auth/api/csrf/'));
+      expect(request.urls[3], ApiConfig.url('/eco-actions/api/check-ins/'));
+    },
+  );
+  test(
+    'native PUT and DELETE retain the session, fresh CSRF and HTTPS referer',
+    () async {
+      final request = SessionRequest();
+      await AuthApi(request).login('tester', 'password');
+      final seen = <String>[];
+      final repo = CookieEcoRepository(
+        request,
+        createClient: () => MockClient((sent) async {
+          seen.add(sent.method);
+          expect(sent.headers['cookie'], contains('sessionid=test-session'));
+          expect(sent.headers['X-CSRFToken'], 'fresh-csrf');
+          expect(sent.headers['Referer'], Uri.parse(ApiConfig.baseUrl).origin);
+          if (sent.method == 'DELETE') return http.Response('{"ok":true}', 200);
+          final input = jsonDecode(sent.body) as Map<String, dynamic>;
+          return http.Response(
+            jsonEncode({
+              'ok': true,
+              'check_in': {
+                'id': 1,
+                ...input,
+                'total_points': 0,
+                'points_breakdown': {
+                  'reusable_bottle': 0,
+                  'save_electricity': 0,
+                  'reusable_bag': 0,
+                  'waste_sorting': 0,
+                },
+              },
+            }),
+            200,
+          );
+        }),
+      );
+      await repo.save(
+        CheckInInput(
+          date: DateTime.now(),
+          bottle: false,
+          electricity: false,
+          shopping: false,
+          bag: null,
+          waste: {},
+        ),
+        id: 1,
+      );
+      await repo.delete(1);
+      expect(seen, ['PUT', 'DELETE']);
     },
   );
   testWidgets(
