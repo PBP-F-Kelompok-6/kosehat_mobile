@@ -77,5 +77,5 @@ Flutter mengirim `username` dan `password` sebagai data form saat login. Login m
 
 - **Web (PWS)**: https://dzakwan-farabi-kosehat.pws.cs.ui.ac.id
 - **Link Figma (UI)**: https://www.figma.com/design/hMQFcCGOQjJC8QqEYC8W7N/Untitled?t=swdStNdJYmVKDM9C-1
-- **Link APK Release**: _(Akan menyusul setelah pengumpulan akhir)_
+- **Link APK Release**: https://github.com/PBP-F-Kelompok-6/kosehat_mobile/releases/tag/v1.0.0
 - **Video Promosi**: https://youtu.be/407BU4lCFIY
