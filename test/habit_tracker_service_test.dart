@@ -167,6 +167,39 @@ void main() {
     });
   });
 
+  testWidgets('submits incremental habit progress via Tambah button', (
+    tester,
+  ) async {
+    final request = _FakeHabitRequest();
+    await tester.pumpWidget(
+      Provider<CookieRequest>.value(
+        value: request,
+        child: const MaterialApp(home: HabitTrackerPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final addProgressButton = find.widgetWithText(OutlinedButton, 'Tambah');
+    await tester.scrollUntilVisible(
+      addProgressButton,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(addProgressButton);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, '1');
+    await tester.tap(find.widgetWithText(FilledButton, 'Tambah'));
+    await tester.pumpAndSettle();
+
+    expect(
+      request.lastPostUrl,
+      contains('/habit-tracker/api/v1/habits/7/progress/'),
+    );
+    expect(request.lastPostData, {'additional_value': '1'});
+  });
+
   testWidgets('submits the sleep log form with prefilled values', (tester) async {
     final request = _FakeHabitRequest();
     await tester.pumpWidget(

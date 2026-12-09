@@ -483,41 +483,51 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: InkWell(
-              onTap: _actionInProgress
-                  ? null
-                  : () => _showProgressDialog(habit),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    habit.title,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  habit.title,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  habit.loggedTime.isEmpty
+                      ? '${habit.currentValue}/${habit.targetValue} ${habit.unit}'
+                      : '${habit.currentValue}/${habit.targetValue} ${habit.unit} '
+                            '• pukul ${_formatLoggedTime(habit.loggedTime)}',
+                  style: const TextStyle(
+                    color: Colors.blueGrey,
+                    fontSize: 12,
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    habit.loggedTime.isEmpty
-                        ? '${habit.currentValue}/${habit.targetValue} ${habit.unit}'
-                        : '${habit.currentValue}/${habit.targetValue} ${habit.unit} '
-                              '• ${habit.loggedTime}',
-                    style: const TextStyle(
-                      color: Colors.blueGrey,
-                      fontSize: 12,
-                    ),
+                ),
+                const SizedBox(height: 5),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 4,
+                    backgroundColor: const Color(0xFFE8EDD5),
+                    color: _olive,
                   ),
-                  const SizedBox(height: 5),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 4,
-                      backgroundColor: const Color(0xFFE8EDD5),
-                      color: _olive,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
+          ),
+          const SizedBox(width: 6),
+          OutlinedButton(
+            onPressed: _actionInProgress
+                ? null
+                : () => _showProgressDialog(habit),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: const Color(0xFFF6F7EE),
+              foregroundColor: _olive,
+              side: const BorderSide(color: Color(0xFFDDE2D8)),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('Tambah', style: TextStyle(fontSize: 12)),
           ),
           IconButton(
             tooltip: habit.isCompleted ? 'Batalkan selesai' : 'Tandai selesai',
@@ -757,6 +767,15 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
     );
   }
 
+  String _formatLoggedTime(String raw) {
+    final trimmed = raw.trim();
+    final match = RegExp(r'^(\d{2})[:.](\d{2})').firstMatch(trimmed);
+    if (match != null) {
+      return '${match.group(1)}.${match.group(2)}';
+    }
+    return trimmed;
+  }
+
   String _categoryAsset(String category) {
     switch (category) {
       case 'water':
@@ -804,9 +823,11 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
     final value = await showDialog<int>(
       context: context,
       builder: (context) => _NumberInputDialog(
-        title: 'Tambah progress ${habit.title}',
-        labelText: 'Tambahan (${habit.unit})',
+        title: 'Tambah progress kebiasaan',
+        subtitle: 'Masukkan progress yang baru saja kamu lakukan.',
+        labelText: 'Tambahan progress (${habit.unit})',
         initialValue: '1',
+        confirmLabel: 'Tambah',
       ),
     );
     if (value == null || value < 1 || !mounted) return;
@@ -1064,11 +1085,15 @@ class _NumberInputDialog extends StatefulWidget {
     required this.title,
     required this.labelText,
     required this.initialValue,
+    this.subtitle,
+    this.confirmLabel = 'Simpan',
   });
 
   final String title;
   final String labelText;
   final String initialValue;
+  final String? subtitle;
+  final String confirmLabel;
 
   @override
   State<_NumberInputDialog> createState() => _NumberInputDialogState();
@@ -1089,10 +1114,25 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        keyboardType: TextInputType.number,
-        decoration: InputDecoration(labelText: widget.labelText),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (widget.subtitle != null) ...[
+              Text(
+                widget.subtitle!,
+                style: const TextStyle(fontSize: 13, color: Colors.blueGrey),
+              ),
+              const SizedBox(height: 12),
+            ],
+            TextField(
+              controller: _controller,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: widget.labelText),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -1102,7 +1142,7 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
         FilledButton(
           onPressed: () =>
               Navigator.pop(context, int.tryParse(_controller.text.trim())),
-          child: const Text('Simpan'),
+          child: Text(widget.confirmLabel),
         ),
       ],
     );
