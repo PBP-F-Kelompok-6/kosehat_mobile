@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kosehat_mobile/screens/recipe_catalog_style.dart';
 import 'package:kosehat_mobile/services/auth_api.dart';
 import 'package:kosehat_mobile/widgets/left_drawer.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
@@ -25,17 +26,21 @@ class _AuthenticationPageState extends State<AuthenticationPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profil Pengguna'),
-        backgroundColor: Colors.teal,
-        foregroundColor: Colors.white,
+      backgroundColor: RecipeColors.background,
+      appBar: recipeAppBar(
+        title: const RecipeBrandTitle(
+          title: 'Profil Pengguna',
+          subtitle: 'KOSEHAT • LIVE HEALTHY, LIVE GREEN',
+        ),
       ),
       drawer: const LeftDrawer(),
       body: FutureBuilder<Map<String, dynamic>>(
         future: _profile,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(color: RecipeColors.olive),
+            );
           }
           if (snapshot.hasError) {
             final error = snapshot.error;
@@ -52,6 +57,9 @@ class _AuthenticationPageState extends State<AuthenticationPage> {
                       textAlign: TextAlign.center,
                     ),
                     TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: RecipeColors.olive,
+                      ),
                       onPressed: () =>
                           setState(() => _profile = _auth.loadProfile()),
                       child: const Text('Coba lagi'),
@@ -150,6 +158,26 @@ class _PreferencesFormState extends State<_PreferencesForm> {
     }
   }
 
+  static InputDecoration _decoration(String label) {
+    return InputDecoration(
+      labelText: label,
+      filled: true,
+      fillColor: const Color(0xFFF8FAFC),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: RecipeColors.olive, width: 1.5),
+      ),
+    );
+  }
+
   Widget _choice(
     String label,
     String? current,
@@ -163,10 +191,7 @@ class _PreferencesFormState extends State<_PreferencesForm> {
     return DropdownButtonFormField<String>(
       initialValue: choices.containsKey(current) ? current : null,
       isExpanded: true,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-      ),
+      decoration: _decoration(label),
       items: [
         for (final option in choices.entries)
           DropdownMenuItem(
@@ -186,6 +211,7 @@ class _PreferencesFormState extends State<_PreferencesForm> {
     final email = _field('email');
     final location = _field('location');
     final bio = _field('bio');
+    final display = name.isEmpty ? username : name;
 
     return SafeArea(
       child: Center(
@@ -194,86 +220,143 @@ class _PreferencesFormState extends State<_PreferencesForm> {
           child: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(16),
               children: [
-                if (name.isNotEmpty || username.isNotEmpty)
-                  Text(
-                    name.isEmpty ? username : name,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                if (name.isNotEmpty && username.isNotEmpty) Text(username),
-                if (email.isNotEmpty) Text(email),
-                if (location.isNotEmpty) Text(location),
-                if (bio.isNotEmpty) Text(bio),
-                const SizedBox(height: 24),
-                Text(
-                  'Preferensi kesehatan',
-                  style: Theme.of(context).textTheme.titleLarge,
+                const Text(
+                  'Profil & Target Kesehatan',
+                  style: RecipeText.heading,
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Kelola informasi akun dan sesuaikan target hidup sehatmu.',
+                  style: RecipeText.muted,
                 ),
                 const SizedBox(height: 16),
-                _choice('Target utama kesehatan', _healthGoal, _healthGoals, (
-                  value,
-                ) {
-                  _healthGoal = value;
-                }),
-                const SizedBox(height: 16),
-                _choice(
-                  'Tingkat aktivitas fisik',
-                  _activityLevel,
-                  _activityLevels,
-                  (value) {
-                    _activityLevel = value;
-                  },
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _calories,
-                  enabled: !_saving,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Target kalori harian (kcal)',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (value) {
-                    final calories = int.tryParse(value?.trim() ?? '');
-                    return calories == null || calories <= 0
-                        ? 'Masukkan bilangan bulat positif.'
-                        : null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _water,
-                  enabled: !_saving,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(
-                    labelText: 'Target air harian (liter)',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (value) {
-                    final water = _parseWater(value ?? '');
-                    return water == null || !water.isFinite || water <= 0
-                        ? 'Masukkan jumlah liter yang lebih dari nol.'
-                        : null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _restrictions,
-                  enabled: !_saving,
-                  maxLength: 255,
-                  decoration: const InputDecoration(
-                    labelText: 'Alergi atau preferensi diet',
-                    border: OutlineInputBorder(),
+                RecipePanel(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                          color: RecipeColors.yellow,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          display.isEmpty ? '?' : display[0].toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: RecipeColors.olive,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (display.isNotEmpty)
+                              Text(display, style: RecipeText.cardTitle),
+                            if (name.isNotEmpty && username.isNotEmpty)
+                              Text('@$username', style: RecipeText.muted),
+                            if (email.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(email, style: RecipeText.body),
+                            ],
+                            if (location.isNotEmpty)
+                              Text(location, style: RecipeText.muted),
+                            if (bio.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(bio, style: RecipeText.body),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: Text(
-                    _saving ? 'Sedang menyimpan…' : 'Simpan preferensi',
+                RecipePanel(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Preferensi kesehatan',
+                        style: RecipeText.section,
+                      ),
+                      const SizedBox(height: 16),
+                      _choice(
+                        'Target utama kesehatan',
+                        _healthGoal,
+                        _healthGoals,
+                        (value) {
+                          _healthGoal = value;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      _choice(
+                        'Tingkat aktivitas fisik',
+                        _activityLevel,
+                        _activityLevels,
+                        (value) {
+                          _activityLevel = value;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _calories,
+                        enabled: !_saving,
+                        keyboardType: TextInputType.number,
+                        decoration: _decoration('Target kalori harian (kcal)'),
+                        validator: (value) {
+                          final calories = int.tryParse(value?.trim() ?? '');
+                          return calories == null || calories <= 0
+                              ? 'Masukkan bilangan bulat positif.'
+                              : null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _water,
+                        enabled: !_saving,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: _decoration('Target air harian (liter)'),
+                        validator: (value) {
+                          final water = _parseWater(value ?? '');
+                          return water == null || !water.isFinite || water <= 0
+                              ? 'Masukkan jumlah liter yang lebih dari nol.'
+                              : null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _restrictions,
+                        enabled: !_saving,
+                        maxLength: 255,
+                        decoration: _decoration('Alergi atau preferensi diet'),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: _saving ? null : _save,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: RecipeColors.olive,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          _saving ? 'Sedang menyimpan…' : 'Simpan preferensi',
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
