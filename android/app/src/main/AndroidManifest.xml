@@ -2,7 +2,7 @@
     <!-- Required for HTTP calls to the KoSehat Django backend. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="kosehat_mobile"
+        android:label="KoSehat"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
