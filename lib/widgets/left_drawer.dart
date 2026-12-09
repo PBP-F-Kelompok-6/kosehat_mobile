@@ -3,7 +3,6 @@ import 'package:kosehat_mobile/screens/menu.dart';
 import 'package:kosehat_mobile/screens/authentication_page.dart';
 import 'package:kosehat_mobile/screens/meal_planner_page.dart';
 import 'package:kosehat_mobile/screens/habit_tracker_page.dart';
-import 'package:kosehat_mobile/screens/dashboard_analytics_page.dart';
 import 'package:kosehat_mobile/screens/login_page.dart';
 import 'package:kosehat_mobile/screens/recipe_catalog_page.dart';
 import 'package:kosehat_mobile/screens/recipe_catalog_style.dart';
@@ -182,14 +181,6 @@ class _LeftDrawerState extends State<LeftDrawer> {
                     title: 'Health & Habit Tracker',
                     active: _on<HabitTrackerPage>(),
                     onTap: busy ? null : () => _open(const HabitTrackerPage()),
-                  ),
-                  _item(
-                    icon: Icons.analytics_outlined,
-                    title: 'Dashboard & Impact Analytics',
-                    active: _on<DashboardAnalyticsPage>(),
-                    onTap: busy
-                        ? null
-                        : () => _open(const DashboardAnalyticsPage()),
                   ),
                   _item(
                     icon: Icons.menu_book_outlined,

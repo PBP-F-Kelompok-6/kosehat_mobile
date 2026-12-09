@@ -183,7 +183,6 @@ void main() {
         'Profil Pengguna',
         'Meal Planner & Eco-Diet',
         'Health & Habit Tracker',
-        'Dashboard & Impact Analytics',
         'Katalog Resep & Eco-Mindfulness',
         'Eco Actions',
         'Keluar',
