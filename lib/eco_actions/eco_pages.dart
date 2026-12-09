@@ -74,17 +74,6 @@ class EcoButton extends StatelessWidget {
   );
 }
 
-class EcoBackButton extends StatelessWidget {
-  final VoidCallback? onPressed;
-  const EcoBackButton({super.key, required this.onPressed});
-  @override
-  Widget build(BuildContext context) => TextButton.icon(
-    onPressed: onPressed,
-    icon: const Icon(Icons.arrow_back, color: moss),
-    label: const Text('Back to Eco Actions', style: TextStyle(color: moss)),
-  );
-}
-
 class EcoHeader extends StatelessWidget {
   final String eyebrow, title, subtitle;
   const EcoHeader(this.eyebrow, this.title, this.subtitle, {super.key});
@@ -120,11 +109,37 @@ class EcoHeader extends StatelessWidget {
 class EcoShell extends StatelessWidget {
   final Widget child;
   final bool drawerEnabled;
-  const EcoShell({super.key, required this.child, this.drawerEnabled = true});
+  final bool historyBack;
+  const EcoShell({
+    super.key,
+    required this.child,
+    this.drawerEnabled = true,
+    this.historyBack = false,
+  });
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: cream,
     appBar: AppBar(
+      centerTitle: true,
+      leadingWidth: historyBack ? 112 : null,
+      leading: historyBack
+          ? Builder(
+              builder: (context) => Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Open navigation menu',
+                    icon: const Icon(Icons.menu),
+                    onPressed: () => Scaffold.of(context).openDrawer(),
+                  ),
+                  IconButton(
+                    tooltip: 'Back to Eco Actions',
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => Navigator.maybePop(context),
+                  ),
+                ],
+              ),
+            )
+          : null,
       title: Text(ecoPreviewEnabled ? 'Eco Actions · PREVIEW' : 'Eco Actions'),
       backgroundColor: cream,
       foregroundColor: moss,
@@ -678,14 +693,10 @@ class _EcoHistoryPageState extends State<EcoHistoryPage> {
 
   @override
   Widget build(BuildContext context) => EcoShell(
+    historyBack: true,
     child: ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: EcoBackButton(onPressed: () => Navigator.maybePop(context)),
-        ),
-        const SizedBox(height: 8),
         const EcoHeader(
           'ECO ACTIONS / HISTORY',
           'Your Daily Activities',
@@ -725,9 +736,9 @@ class _EcoHistoryPageState extends State<EcoHistoryPage> {
                 ],
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  TextButton(
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final previous = TextButton(
                     onPressed: loading
                         ? null
                         : () {
@@ -741,18 +752,8 @@ class _EcoHistoryPageState extends State<EcoHistoryPage> {
                       '‹ Previous',
                       style: TextStyle(color: moss),
                     ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      '${dateLabel(week)} – ${dateLabel(week.add(const Duration(days: 6)))}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: brown,
-                      ),
-                    ),
-                  ),
-                  TextButton(
+                  );
+                  final next = TextButton(
                     onPressed: loading
                         ? null
                         : () {
@@ -762,8 +763,34 @@ class _EcoHistoryPageState extends State<EcoHistoryPage> {
                             load();
                           },
                     child: const Text('Next ›', style: TextStyle(color: moss)),
-                  ),
-                ],
+                  );
+                  final range = Text(
+                    '${dateLabel(week)} – ${dateLabel(week.add(const Duration(days: 6)))}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: brown,
+                    ),
+                  );
+                  if (constraints.maxWidth < 320) {
+                    return Column(
+                      children: [
+                        range,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          children: [previous, next],
+                        ),
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      previous,
+                      Expanded(child: range),
+                      next,
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -1191,11 +1218,6 @@ class _EcoFormPageState extends State<EcoFormPage> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: EcoBackButton(onPressed: saving ? null : requestBack),
-            ),
-            const SizedBox(height: 8),
             EcoHeader(
               isEdit
                   ? 'ECO ACTIONS / EDIT CHECK-IN'

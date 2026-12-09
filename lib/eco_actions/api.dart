@@ -9,6 +9,9 @@ import 'http_client.dart'
     if (dart.library.js_interop) 'http_client_web.dart'
     as platform;
 import 'models.dart';
+import 'csrf_cookie.dart'
+    if (dart.library.js_interop) 'csrf_cookie_web.dart'
+    as browser_csrf;
 
 class EcoApiException implements Exception {
   final String message;
@@ -46,6 +49,7 @@ class CookieEcoRepository implements EcoRepository {
         decoded = await request.get(url(path));
       } else {
         final token =
+            browser_csrf.browserCsrfToken() ??
             request.cookies['csrftoken']?.value ??
             request.headers['X-CSRFToken'];
         if (token == null || token.isEmpty) {

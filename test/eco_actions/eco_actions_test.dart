@@ -346,7 +346,15 @@ void main() {
     await tester.tap(find.text('Lihat semua →'));
     await tester.pumpAndSettle();
     expect(find.text('Your Daily Activities'), findsOneWidget);
-    await tester.tap(find.text('Back to Eco Actions'));
+    expect(find.byTooltip('Open navigation menu'), findsOneWidget);
+    expect(find.text('Back to Eco Actions'), findsNothing);
+    expect(tester.getCenter(find.text('Eco Actions')).dx, closeTo(400, 1));
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Drawer), findsOneWidget);
+    await tester.tapAt(const Offset(790, 300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Back to Eco Actions'));
     await tester.pumpAndSettle();
     expect(find.byType(EcoOverviewPage), findsOneWidget);
   });
@@ -361,7 +369,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Yes').first);
       await tester.pump();
-      await tester.tap(find.text('Back to Eco Actions'));
+      await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       expect(find.text('Buang perubahan?'), findsOneWidget);
       await tester.tap(find.text('Tetap di sini'));
@@ -394,7 +402,7 @@ void main() {
     expect(find.text('Save Changes'), findsOneWidget);
     await tester.tap(find.text('No').first);
     await tester.pump();
-    await tester.tap(find.text('Back to Eco Actions'));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Buang perubahan?'), findsOneWidget);
     await tester.tap(find.text('Buang perubahan'));
@@ -407,7 +415,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('+ Catat Aktivitas'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Back to Eco Actions'));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Buang perubahan?'), findsNothing);
     expect(find.text('Small actions, big impact.'), findsOneWidget);
@@ -434,5 +442,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Buang perubahan?'), findsNothing);
     expect(find.text('Your Daily Activities'), findsOneWidget);
+  });
+  testWidgets('history, form and success fit a narrow phone', (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repo = FakeRepo();
+    final entry = EcoActionCheckIn.fromJson(sampleEntry(DateTime.now()));
+    repo.entries.add(entry);
+    for (final page in [
+      EcoHistoryPage(repo: repo),
+      EcoFormPage(repo: repo, existing: entry),
+      EcoSuccessPage(repo: repo, entry: entry),
+    ]) {
+      await tester.pumpWidget(app(page));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView).first, const Offset(0, -450));
+      await tester.pumpAndSettle();
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: page.runtimeType.toString(),
+      );
+    }
   });
 }
