@@ -23,12 +23,15 @@ class HabitService {
   static const _addHabitPath = '/habit-tracker/api/add/';
   static const _togglePath = '/habit-tracker/api/toggle/';
   static const _progressPath = '/habit-tracker/api/progress/';
+  static const _deletePath = '/habit-tracker/api/delete/';
+  static const _energyPath = '/habit-tracker/api/energy/';
+  static const _focusPath = '/habit-tracker/api/focus/add/';
   static const _sleepPath = '/habit-tracker/api/sleep/settings/';
   static const _hydrationPath = '/habit-tracker/api/hydration/add/';
 
   Future<HabitDashboard> fetchHabits({DateTime? date}) async {
     try {
-      final response = await request.get(_withDate(_habitsPath, date));
+      final response = await request.get(ApiConfig.url(_withDate(_habitsPath, date)));
       return HabitDashboard.fromJson(_responseMap(response));
     } on FormatException {
       throw const HabitApiException(
@@ -44,15 +47,12 @@ class HabitService {
     required int targetValue,
     required String unit,
   }) async {
-    await _post(
-      _addHabitPath,
-      <String, String>{
-        'title': title,
-        'category': category,
-        'target_value': '$targetValue',
-        'unit': unit,
-      },
-    );
+    await _post(_addHabitPath, <String, String>{
+      'title': title,
+      'category': category,
+      'target_value': '$targetValue',
+      'unit': unit,
+    });
   }
 
   Future<void> toggleHabit(int habitId, {DateTime? date}) async {
@@ -64,10 +64,25 @@ class HabitService {
     int additionalValue, {
     DateTime? date,
   }) async {
-    await _post(
-      _withDate('$_progressPath$habitId/', date),
-      <String, String>{'additional_value': '$additionalValue'},
-    );
+    await _post(_withDate('$_progressPath$habitId/', date), <String, String>{
+      'additional_value': '$additionalValue',
+    });
+  }
+
+  Future<void> deleteHabit(int habitId) async {
+    await _post('$_deletePath$habitId/', const {});
+  }
+
+  Future<void> saveEnergy({required int focusMinutes, DateTime? date}) async {
+    await _post(_withDate(_energyPath, date), <String, String>{
+      'focus_minutes': '$focusMinutes',
+    });
+  }
+
+  Future<void> addFocusTime(int additionalMinutes, {DateTime? date}) async {
+    await _post(_withDate(_focusPath, date), <String, String>{
+      'additional_minutes': '$additionalMinutes',
+    });
   }
 
   Future<void> saveSleep({
@@ -76,24 +91,17 @@ class HabitService {
     required int sleepMinutes,
     DateTime? date,
   }) async {
-    await _post(
-      _withDate(_sleepPath, date),
-      <String, String>{
-        'target_hours': '$targetHours',
-        'sleep_hours': '$sleepHours',
-        'sleep_minutes': '$sleepMinutes',
-      },
-    );
+    await _post(_withDate(_sleepPath, date), <String, String>{
+      'target_hours': '$targetHours',
+      'sleep_hours': '$sleepHours',
+      'sleep_minutes': '$sleepMinutes',
+    });
   }
 
-  Future<void> addHydration(
-    int amountMl, {
-    DateTime? date,
-  }) async {
-    await _post(
-      _withDate(_hydrationPath, date),
-      <String, String>{'amount_ml': '$amountMl'},
-    );
+  Future<void> addHydration(int amountMl, {DateTime? date}) async {
+    await _post(_withDate(_hydrationPath, date), <String, String>{
+      'amount_ml': '$amountMl',
+    });
   }
 
   Future<Map<String, dynamic>> _post(
@@ -131,6 +139,6 @@ class HabitService {
         '${dateValue.year.toString().padLeft(4, '0')}-'
         '${dateValue.month.toString().padLeft(2, '0')}-'
         '${dateValue.day.toString().padLeft(2, '0')}';
-    return '${ApiConfig.url(path)}?date=$dateString';
+    return '$path?date=$dateString';
   }
 }
