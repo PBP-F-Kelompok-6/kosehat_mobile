@@ -9,7 +9,7 @@
 | 1   | **Zidane Ahdina Putra**         | `2506583953` | **Autentikasi & Profil Pengguna**           | Mengelola sistem masuk berbasis SSO UI, pendaftaran preferensi target kesehatan, dan pembaruan profil pengguna via DRF.              |
 | 2   | **Fata Akhmad Aulia**           | `2506540853` | **Meal Planner & Eco-Diet**                 | Penjadwalan menu makan harian sehat hemat kos serta fitur pencatatan pengurangan konsumsi makanan cepat saji berwadah sekali pakai.  |
 | 3   | **Ranu Ario Sulistianto**       | `2506657270` | **Health & Habit Tracker**                  | Pencatatan dan penjadwalan rutinitas harian yang seimbang meliputi olahraga ringan, durasi tidur teratur, dan asupan hidrasi harian. |
-| 4   | **Prajna Kausalya Damdami**     | `2506657213` | **Dashboard & Impact Analytics**            | Visualisasi statistik grafik kebiasaan hidup sehat harian dan estimasi dampak pengurangan sampah kemasan makanan.                    |
+| 4   | **Prajna Kausalya Damdami**     | `2506657213` | **Eco Actions**                             | Pencatatan aksi ramah lingkungan harian beserta poin dan ringkasan dampak mingguan (pengganti Dashboard & Impact Analytics).   |
 | 5   | **Dzakwan Farabi Al Muzhaffar** | `2506612436` | **Katalog Resep & Edukasi Eco-Mindfulness** | Pengelolaan katalog resep masakan sehat hemat serta fitur materi edukasi seputar kesejahteraan fisik dan mental mahasiswa kos.       |
 
 ---
@@ -40,27 +40,41 @@ Aplikasi mobile ini terhubung secara _real-time_ dengan situs web utama Django K
 
 ## 🌐 Daftar Endpoint Django REST Framework (DRF)
 
-| Modul / App           | Method | Endpoint URL                  | Fungsi                                          |
-| --------------------- | ------ | ----------------------------- | ----------------------------------------------- |
-| `authentication`      | `POST` | `/auth/api/login/`            | Autentikasi pengguna                            |
-| `authentication`      | `POST` | `/auth/api/logout/`           | Logout pengguna                                 |
-| `authentication`      | `GET`  | `/auth/api/profile/`          | Mengambil data profil user terautentikasi       |
-| `authentication`      | `POST` | `/auth/api/profile/`          | Menyimpan preferensi kesehatan (kontrak sementara) |
-| `meal_planner`        | `GET`  | `/meal/api/plans/`            | Mengambil daftar jadwal meal plan               |
-| `meal_planner`        | `POST` | `/meal/api/create-flutter/`   | Menambahkan rencana makan baru                  |
-| `habit_tracker`       | `GET`  | `/habit/api/habits/`          | Mengambil data log habit pengguna               |
-| `habit_tracker`       | `POST` | `/habit/api/create-flutter/`  | Mencatat aktivitas habit harian baru            |
-| `dashboard_analytics` | `GET`  | `/dashboard/api/analytics/`   | Mengambil summary statistik & dampak lingkungan |
-| `recipe_catalog`      | `GET`  | `/recipe/api/recipes/`        | Mengambil katalog resep sehat hemat             |
-| `recipe_catalog`      | `POST` | `/recipe/api/create-flutter/` | Menambahkan resep baru dari aplikasi mobile     |
+| Modul / App | Method | Endpoint URL | Fungsi |
+| --- | --- | --- | --- |
+| `user_profile` | `GET` | `/auth/api/csrf/` | Mengambil token CSRF untuk sesi aktif |
+| `user_profile` | `POST` | `/auth/api/login/` | Autentikasi pengguna |
+| `user_profile` | `POST` | `/auth/api/logout/` | Logout pengguna |
+| `user_profile` | `GET` | `/auth/api/profile/` | Mengambil data profil dan preferensi kesehatan |
+| `user_profile` | `POST` | `/auth/api/profile/` | Menyimpan preferensi kesehatan |
+| `meal_planner` | `GET` | `/meal/api/plans/` | Mengambil daftar jadwal meal plan |
+| `meal_planner` | `POST` | `/meal/api/create-flutter/` | Menambahkan rencana makan baru |
+| `meal_planner` | `POST` | `/meal-planner/hitung-kalori/` | Mengestimasi kalori menu |
+| `habit_tracker` | `GET` | `/habit-tracker/api/v1/summary/` | Mengambil ringkasan habit, tidur, hidrasi, dan fokus |
+| `habit_tracker` | `POST` | `/habit-tracker/api/v1/habits/` | Menambahkan kebiasaan baru |
+| `habit_tracker` | `POST` | `/habit-tracker/api/v1/habits/<id>/toggle/` | Menandai kebiasaan selesai |
+| `habit_tracker` | `POST` | `/habit-tracker/api/v1/habits/<id>/progress/` | Menambah progres kebiasaan |
+| `habit_tracker` | `POST` | `/habit-tracker/api/v1/habits/<id>/archive/` | Mengarsipkan kebiasaan |
+| `habit_tracker` | `POST` | `/habit-tracker/api/v1/sleep/` | Mencatat tidur |
+| `habit_tracker` | `POST` | `/habit-tracker/api/v1/hydration/` | Mencatat hidrasi |
+| `habit_tracker` | `POST` | `/habit-tracker/api/v1/focus/` | Mencatat waktu fokus |
+| `eco_actions` | `GET/POST` | `/eco-actions/api/check-ins/` | Mengambil dan mencatat aksi ramah lingkungan |
+| `eco_actions` | `PUT/DELETE` | `/eco-actions/api/check-ins/<id>/` | Mengubah atau menghapus catatan aksi |
+| `eco_actions` | `GET` | `/eco-actions/api/weekly-summary/` | Mengambil ringkasan poin mingguan |
+| `recipe_catalog` | `GET` | `/catalog/api/filter/` | Mengambil dan memfilter katalog resep |
+| `recipe_catalog` | `GET` | `/catalog/api/detail/<id>/` | Mengambil detail resep |
+| `recipe_catalog` | `GET` | `/catalog/api/articles/` | Mengambil daftar artikel edukasi |
+| `recipe_catalog` | `GET` | `/catalog/api/article/<id>/` | Mengambil detail artikel |
+| `recipe_catalog` | `POST` | `/catalog/api/article/create/` | Menambahkan artikel (editor) |
+| `recipe_catalog` | `POST` | `/catalog/api/article/update/<id>/` | Mengubah artikel (editor) |
+| `recipe_catalog` | `POST` | `/catalog/api/article/delete/<id>/` | Menghapus artikel (editor) |
 
 ---
 
 Flutter mengirim `username` dan `password` sebagai data form saat login. Login menggunakan cookie sesi Django. Login, logout, dan penyimpanan preferensi mengharapkan boolean `status` atau `success` bernilai `true` pada respons berhasil.
 
-Sampai API PWS tersedia, Flutter mengasumsikan preferensi dikirim sebagai JSON dengan field `health_goal`, `activity_level`, `daily_calorie_target`, `daily_water_intake_target`, dan `dietary_restrictions`. Respons GET dapat memuat field tersebut di tingkat teratas atau di objek `profile`.
-
 ## 🔗 Link Desain & Deployment
 
+- **Web (PWS)**: https://dzakwan-farabi-kosehat.pws.cs.ui.ac.id
 - **Link Figma (UI)**: _(Akan menyusul setelah checkpoint 1)_
 - **Link APK Release**: _(Akan menyusul setelah pengumpulan akhir)_
