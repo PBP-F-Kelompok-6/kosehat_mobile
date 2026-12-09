@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kosehat_mobile/screens/menu.dart';
+import 'package:kosehat_mobile/screens/registration_page.dart';
 import 'package:kosehat_mobile/services/auth_api.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
@@ -118,6 +119,16 @@ class _LoginPageState extends State<LoginPage> {
                       FilledButton(
                         onPressed: _submitting ? null : _login,
                         child: Text(_submitting ? 'Sedang masuk…' : 'Masuk'),
+                      ),
+                      TextButton(
+                        onPressed: _submitting
+                            ? null
+                            : () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const RegistrationPage(),
+                                ),
+                              ),
+                        child: const Text('Daftar akun'),
                       ),
                     ],
                   ),
