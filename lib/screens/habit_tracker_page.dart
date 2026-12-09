@@ -16,6 +16,8 @@ class HabitTrackerPage extends StatefulWidget {
 class _HabitTrackerPageState extends State<HabitTrackerPage> {
   static const _olive = Color(0xFF3F4A17);
   static const _yellow = Color(0xFFF3DF83);
+  static const _pageBackground = Color(0xFFF5F5EC);
+  static const _cardBorder = Color(0xFFDDE2D8);
 
   HabitService? _service;
   HabitDashboard? _dashboard;
@@ -44,8 +46,10 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
       if (mounted) setState(() => _errorMessage = error.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _errorMessage =
-            'Tidak dapat memuat data habit. Pastikan Anda sudah login.');
+        setState(
+          () => _errorMessage =
+              'Tidak dapat memuat data habit. Pastikan Anda sudah login.',
+        );
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -61,9 +65,8 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
       await action();
       await _loadDashboard();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(successMessage)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(successMessage)));
       }
     } on HabitApiException catch (error) {
       if (mounted) _showMessage(error.message);
@@ -77,9 +80,10 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: _pageBackground,
       appBar: AppBar(
         title: const Text('Health & Habit Tracker'),
-        backgroundColor: Colors.teal,
+        backgroundColor: _olive,
         foregroundColor: Colors.white,
         actions: [
           IconButton(
@@ -92,9 +96,11 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
       drawer: const LeftDrawer(),
       body: _buildBody(),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _actionInProgress ? null : _showExerciseDialog,
+        onPressed: _actionInProgress ? null : _showAddHabitDialog,
         icon: const Icon(Icons.add),
-        label: const Text('Catat olahraga'),
+        label: const Text('Tambah kebiasaan'),
+        backgroundColor: const Color(0xFFF2E68F),
+        foregroundColor: _olive,
       ),
     );
   }
@@ -129,6 +135,7 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
     return RefreshIndicator(
       onRefresh: _loadDashboard,
       child: ListView(
+        key: const Key('habit-tracker-list'),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
           _buildIntro(),
@@ -139,10 +146,15 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
           const SizedBox(height: 16),
           _buildHabitSection(dashboard.habits),
           const SizedBox(height: 16),
-          _buildHydrationCard(dashboard.summary.hydration),
-          const SizedBox(height: 12),
-          _buildSleepCard(dashboard.summary.sleep),
-          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _buildSleepCard(dashboard.summary.sleep)),
+              const SizedBox(width: 12),
+              Expanded(child: _buildHydrationCard(dashboard.summary.hydration)),
+            ],
+          ),
+          const SizedBox(height: 16),
           _buildConsistencyCard(dashboard.summary.weeklyConsistency),
         ],
       ),
@@ -206,60 +218,86 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
           ),
         ),
         const SizedBox(height: 10),
-        SizedBox(
-          height: 72,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: 7,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-          final date = start.add(Duration(days: index));
-          final selected = date.year == _selectedDate.year &&
-              date.month == _selectedDate.month &&
-              date.day == _selectedDate.day;
-              return InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () {
-              setState(() => _selectedDate = date);
-              _loadDashboard();
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 52,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(
-                color: selected ? _olive : Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: selected ? _olive : Colors.black12,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const gap = 8.0;
+            const minimumCardWidth = 64.0;
+            final fittedCardWidth = (constraints.maxWidth - gap * 6) / 7;
+            final cardWidth = fittedCardWidth >= minimumCardWidth
+                ? fittedCardWidth
+                : minimumCardWidth;
+            final contentWidth = constraints.maxWidth > cardWidth * 7 + gap * 6
+                ? constraints.maxWidth
+                : cardWidth * 7 + gap * 6;
+
+            return SizedBox(
+              height: 72,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: contentWidth,
+                  child: Row(
+                    children: [
+                      for (var index = 0; index < 7; index++) ...[
+                        SizedBox(
+                          width: cardWidth,
+                          child: _buildDateCard(
+                            start.add(Duration(days: index)),
+                          ),
+                        ),
+                        if (index < 6) const SizedBox(width: gap),
+                      ],
+                    ],
+                  ),
                 ),
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    _weekdayLabel(date.weekday),
-                    style: TextStyle(
-                      color: selected ? Colors.white70 : Colors.black54,
-                      fontSize: 11,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '${date.day}',
-                    style: TextStyle(
-                      color: selected ? Colors.white : _olive,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-              );
-            },
-          ),
+            );
+          },
         ),
       ],
+    );
+  }
+
+  Widget _buildDateCard(DateTime date) {
+    final selected =
+        date.year == _selectedDate.year &&
+        date.month == _selectedDate.month &&
+        date.day == _selectedDate.day;
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () {
+        setState(() => _selectedDate = date);
+        _loadDashboard();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? _olive : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: selected ? _olive : Colors.black12),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              _weekdayLabel(date.weekday),
+              style: TextStyle(
+                color: selected ? Colors.white70 : Colors.black54,
+                fontSize: 11,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              '${date.day}',
+              style: TextStyle(
+                color: selected ? Colors.white : _olive,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -287,48 +325,114 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
   }
 
   Widget _buildSummary(HabitSummary summary) {
-    return Row(
-      children: [
-        Expanded(
-          child: _SummaryCard(
-            label: 'Streak aktif',
-            value: '${summary.streak} hari',
-            icon: Icons.local_fire_department_outlined,
+    final remaining = (summary.total - summary.completed).clamp(0, summary.total);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _SummaryCard(
+              label: 'Streak aktif',
+              value: '${summary.streak} hari',
+              subtitle: 'Rekor: ${summary.bestStreak} hari',
+              icon: Icons.local_fire_department_outlined,
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _SummaryCard(
-            label: 'Kebiasaan selesai',
-            value: '${summary.completed}/${summary.total}',
-            icon: Icons.check_circle_outline,
+          const SizedBox(width: 8),
+          Expanded(
+            child: _SummaryCard(
+              label: 'Kebiasaan selesai',
+              value: '${summary.completed}/${summary.total}',
+              subtitle: '$remaining belum selesai',
+              icon: Icons.check_circle_outline,
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _SummaryCard(
-            label: 'Waktu fokus',
-            value: summary.focusTime,
-            icon: Icons.schedule,
+          const SizedBox(width: 8),
+          Expanded(
+            child: _SummaryCard(
+              label: 'Waktu fokus',
+              value: summary.focusTime,
+              subtitle: 'Target: ${summary.focusTarget}',
+              icon: Icons.schedule,
+              onTap: _actionInProgress ? null : _showFocusDialog,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildHabitSection(List<HabitEntry> habits) {
+    final summary = _dashboard!.summary;
+    final progress = (summary.progressPercent.clamp(0, 100) / 100).toDouble();
     return Card(
+      color: Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFDDE2D8)),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Kebiasaan hari ini',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
+            const Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Kebiasaan hari ini',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                Icon(Icons.more_horiz, color: Colors.blueGrey),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Container(
+                  width: 72,
+                  height: 72,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: _olive,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    '${summary.progressPercent}%',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '${summary.completed} kebiasaan selesai hari ini',
+                    style: const TextStyle(color: Colors.blueGrey),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 6,
+                backgroundColor: const Color(0xFFE8EDD5),
+                color: _olive,
+              ),
+            ),
+            const SizedBox(height: 10),
             if (habits.isEmpty)
-              const Text('Belum ada kebiasaan. Tambahkan catatan olahraga '
-                  'untuk memulai.')
+              const Text(
+                'Belum ada kebiasaan. Tambahkan catatan olahraga '
+                'untuk memulai.',
+              )
             else
               ...habits.map(_buildHabitTile),
           ],
@@ -338,56 +442,178 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
   }
 
   Widget _buildHabitTile(HabitEntry habit) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: SizedBox(
-        width: 48,
-        height: 48,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: Image.asset(
-            _categoryAsset(habit.category),
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => Container(
-              color: habit.isCompleted ? Colors.teal : Colors.teal.shade50,
-              child: Icon(
-                Icons.check,
-                color: habit.isCompleted ? Colors.white : Colors.teal,
+    final progress = (habit.progressPercent.clamp(0, 100) / 100).toDouble();
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: BoxDecoration(
+        color: habit.isCompleted ? const Color(0xFFFEFFF9) : Colors.white,
+        border: Border.all(
+          color: habit.isCompleted ? const Color(0xFFD6DD9E) : _cardBorder,
+        ),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 48,
+            height: 48,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(
+                _categoryAsset(habit.category),
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Container(
+                  color: habit.isCompleted ? _olive : const Color(0xFFE8EDD5),
+                  child: Icon(
+                    Icons.check,
+                    color: habit.isCompleted ? Colors.white : _olive,
+                  ),
+                ),
               ),
             ),
           ),
-        ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: InkWell(
+              onTap: _actionInProgress
+                  ? null
+                  : () => _showProgressDialog(habit),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    habit.title,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    habit.loggedTime.isEmpty
+                        ? '${habit.currentValue}/${habit.targetValue} ${habit.unit}'
+                        : '${habit.currentValue}/${habit.targetValue} ${habit.unit} '
+                              '• ${habit.loggedTime}',
+                    style: const TextStyle(
+                      color: Colors.blueGrey,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 4,
+                      backgroundColor: const Color(0xFFE8EDD5),
+                      color: _olive,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: habit.isCompleted ? 'Batalkan selesai' : 'Tandai selesai',
+            onPressed: _actionInProgress
+                ? null
+                : () => _runAction(
+                    () => _service!.toggleHabit(habit.id, date: _selectedDate),
+                    'Status kebiasaan diperbarui.',
+                  ),
+            icon: Icon(
+              habit.isCompleted
+                  ? Icons.check_circle
+                  : Icons.radio_button_unchecked,
+              color: habit.isCompleted ? const Color(0xFF8FA43D) : Colors.grey,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Hapus kebiasaan',
+            onPressed: _actionInProgress ? null : () => _deleteHabit(habit),
+            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+          ),
+        ],
       ),
-      title: Text(habit.title),
-      subtitle: Text('${habit.currentValue}/${habit.targetValue} ${habit.unit} '
-          '(${habit.progressPercent}%)'),
-      trailing: IconButton(
-        tooltip: habit.isCompleted ? 'Batalkan selesai' : 'Tandai selesai',
-        onPressed: _actionInProgress
-            ? null
-            : () => _runAction(
-                  () => _service!.toggleHabit(habit.id),
-                  'Status kebiasaan diperbarui.',
-                ),
-        icon: Icon(
-          habit.isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
-          color: habit.isCompleted ? Colors.teal : null,
-        ),
-      ),
-      onTap: _actionInProgress ? null : () => _showProgressDialog(habit),
     );
   }
 
   Widget _buildHydrationCard(HydrationSummary hydration) {
+    final progress = (hydration.progressPercent.clamp(0, 100) / 100).toDouble();
     return Card(
-      color: const Color(0xFFE5F2F8),
-      child: ListTile(
-        leading: const Icon(Icons.water_drop_outlined, color: Colors.blue),
-        title: const Text('Hidrasi'),
-        subtitle: Text('${hydration.amountMl} / ${hydration.targetMl} ml'),
-        trailing: FilledButton(
-          onPressed: _actionInProgress ? null : _showHydrationDialog,
-          child: const Text('+ Air'),
+      color: Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFDDE2D8)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Hidrasi harian',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                Icon(Icons.more_horiz, color: Colors.blueGrey),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${hydration.amountMl} ml',
+              style: const TextStyle(fontSize: 18),
+            ),
+            const SizedBox(height: 8),
+            Center(child: _BottleIllustration(progress: progress)),
+            const SizedBox(height: 8),
+            if (!hydration.targetReached)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  'Sisa ${hydration.remainingMl} ml',
+                  style: const TextStyle(color: Colors.blueGrey, fontSize: 12),
+                ),
+              ),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                if (hydration.targetReached)
+                  const Chip(label: Text('✓ Target tercapai!')),
+                OutlinedButton(
+                  onPressed: _actionInProgress
+                      ? null
+                      : () => _runAction(
+                          () => _service!.addHydration(
+                            250,
+                            date: _selectedDate,
+                          ),
+                          '250 ml hidrasi ditambahkan.',
+                        ),
+                  child: const Text('+250 ml'),
+                ),
+                OutlinedButton(
+                  onPressed: _actionInProgress
+                      ? null
+                      : () => _runAction(
+                          () => _service!.addHydration(
+                            500,
+                            date: _selectedDate,
+                          ),
+                          '500 ml hidrasi ditambahkan.',
+                        ),
+                  child: const Text('+500 ml'),
+                ),
+                OutlinedButton(
+                  onPressed: _actionInProgress ? null : _showHydrationDialog,
+                  child: const Text('+ Catat'),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -395,13 +621,65 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
 
   Widget _buildSleepCard(SleepSummary sleep) {
     return Card(
-      color: const Color(0xFFE8E8F8),
-      child: ListTile(
-        leading: const Icon(Icons.bedtime_outlined, color: Colors.indigo),
-        title: const Text('Kualitas tidur'),
-        subtitle: Text('${sleep.lastNight} - target ${sleep.target}'),
-        trailing: Text(sleep.status.isEmpty ? '-' : sleep.status),
+      color: Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFDDE2D8)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
         onTap: _actionInProgress ? null : _showSleepDialog,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Kualitas tidur',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  Icon(Icons.more_horiz, color: Colors.blueGrey),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                '7 malam terakhir',
+                style: TextStyle(color: Colors.blueGrey),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                sleep.lastNight,
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 18),
+              if (sleep.bars.isNotEmpty) _buildSleepBars(sleep.bars),
+              const SizedBox(height: 14),
+              Text(
+                'Target ${sleep.target}',
+                style: const TextStyle(color: Colors.blueGrey),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                sleep.status.isEmpty ? '-' : sleep.status,
+                style: const TextStyle(
+                  color: _olive,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -409,6 +687,12 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
   Widget _buildConsistencyCard(List<WeeklyConsistency> consistency) {
     if (consistency.isEmpty) return const SizedBox.shrink();
     return Card(
+      color: Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFDDE2D8)),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -432,20 +716,27 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          Text('${item.percent}%',
-                              style: const TextStyle(fontSize: 10)),
+                          Text(
+                            '${item.percent}%',
+                            style: const TextStyle(fontSize: 10),
+                          ),
                           const SizedBox(height: 4),
                           Container(
                             height: height,
                             decoration: BoxDecoration(
-                              color: item.isCurrent ? _olive : const Color(0xFFE3EAC2),
+                              color: item.isCurrent
+                                  ? _olive
+                                  : const Color(0xFFE3EAC2),
                               borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(7),
                               ),
                             ),
                           ),
                           const SizedBox(height: 5),
-                          Text(item.dayName, style: const TextStyle(fontSize: 10)),
+                          Text(
+                            item.dayName,
+                            style: const TextStyle(fontSize: 10),
+                          ),
                         ],
                       ),
                     ),
@@ -464,8 +755,12 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
                 children: [
                   Icon(Icons.auto_awesome, color: _olive),
                   SizedBox(width: 8),
-                  Expanded(child: Text('Konsistensi kecil setiap hari membantu '
-                      'membentuk kebiasaan yang lebih sehat.')),
+                  Expanded(
+                    child: Text(
+                      'Konsistensi kecil setiap hari membantu '
+                      'membentuk kebiasaan yang lebih sehat.',
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -492,132 +787,98 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
     }
   }
 
-  Future<void> _showExerciseDialog() async {
-    final title = TextEditingController(text: 'Olahraga ringan');
-    final target = TextEditingController(text: '1');
-    final unit = TextEditingController(text: 'kali');
-    final result = await showDialog<List<String>>(
+  Future<void> _showAddHabitDialog() async {
+    final result = await showDialog<List<Object>>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Catat olahraga'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title,
-              decoration: const InputDecoration(labelText: 'Aktivitas')),
-          TextField(controller: target, keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Target')),
-          TextField(controller: unit,
-              decoration: const InputDecoration(labelText: 'Satuan')),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context),
-              child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(context,
-              [title.text, target.text, unit.text]), child: const Text('Simpan')),
-        ],
-      ),
+      builder: (context) => const _AddHabitDialog(),
     );
-    title.dispose();
-    target.dispose();
-    unit.dispose();
     if (result == null || !mounted) return;
-    final targetValue = int.tryParse(result[1]);
-    if (result[0].trim().isEmpty || targetValue == null || targetValue < 1) {
-      _showMessage('Aktivitas dan target harus diisi dengan benar.');
+    final targetValue = int.tryParse((result[2] as String).trim());
+    if ((result[0] as String).trim().isEmpty ||
+        targetValue == null ||
+        targetValue < 1) {
+      _showMessage('Judul kebiasaan dan target harus diisi dengan benar.');
       return;
     }
     await _runAction(
       () => _service!.addHabit(
-        title: result[0].trim(),
-        category: 'exercise',
+        title: (result[0] as String).trim(),
+        category: result[1] as String,
         targetValue: targetValue,
-        unit: result[2].trim().isEmpty ? 'kali' : result[2].trim(),
+        unit: (result[3] as String).trim().isEmpty
+            ? 'kali'
+            : (result[3] as String).trim(),
       ),
-      'Catatan olahraga ditambahkan.',
+      'Kebiasaan berhasil ditambahkan.',
     );
   }
 
   Future<void> _showProgressDialog(HabitEntry habit) async {
-    final controller = TextEditingController(text: '1');
     final value = await showDialog<int>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Tambah progress ${habit.title}'),
-        content: TextField(controller: controller,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: 'Tambahan (${habit.unit})')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context),
-              child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(context,
-              int.tryParse(controller.text)), child: const Text('Simpan')),
-        ],
+      builder: (context) => _NumberInputDialog(
+        title: 'Tambah progress ${habit.title}',
+        labelText: 'Tambahan (${habit.unit})',
+        initialValue: '1',
       ),
     );
-    controller.dispose();
     if (value == null || value < 1 || !mounted) return;
-    await _runAction(() => _service!.addHabitProgress(habit.id, value),
-        'Progress kebiasaan diperbarui.');
+    await _runAction(
+      () => _service!.addHabitProgress(habit.id, value, date: _selectedDate),
+      'Progress kebiasaan diperbarui.',
+    );
   }
 
   Future<void> _showHydrationDialog() async {
-    final controller = TextEditingController(text: '500');
     final value = await showDialog<int>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Tambah hidrasi'),
-        content: TextField(controller: controller,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Jumlah (ml)')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context),
-              child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(context,
-              int.tryParse(controller.text)), child: const Text('Simpan')),
-        ],
+      builder: (context) => const _NumberInputDialog(
+        title: 'Catat hidrasi',
+        labelText: 'Jumlah air (ml)',
+        initialValue: '250',
       ),
     );
-    controller.dispose();
     if (value == null || value < 1 || !mounted) return;
-    await _runAction(() => _service!.addHydration(value),
-        'Hidrasi berhasil ditambahkan.');
+    await _runAction(
+      () => _service!.addHydration(value, date: _selectedDate),
+      '$value ml hidrasi ditambahkan.',
+    );
   }
 
   Future<void> _showSleepDialog() async {
-    final target = TextEditingController(text: '7.5');
-    final hours = TextEditingController(text: '7');
-    final minutes = TextEditingController(text: '30');
+    final sleep = _dashboard?.summary.sleep;
+    final initialTarget = sleep != null && sleep.targetHours > 0
+        ? (sleep.targetHours == sleep.targetHours.roundToDouble()
+              ? sleep.targetHours.toInt().toString()
+              : sleep.targetHours.toString())
+        : '7.5';
+    final initialHours = sleep != null && sleep.durationMinutes > 0
+        ? '${sleep.durationMinutes ~/ 60}'
+        : '7';
+    final initialMinutes = sleep != null && sleep.durationMinutes > 0
+        ? '${sleep.durationMinutes % 60}'
+        : '30';
     final result = await showDialog<List<String>>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Catat tidur'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: target,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Target (jam)')),
-          TextField(controller: hours, keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Durasi jam')),
-          TextField(controller: minutes, keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Durasi menit')),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context),
-              child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(context,
-              [target.text, hours.text, minutes.text]),
-              child: const Text('Simpan')),
-        ],
+      builder: (context) => _SleepDialog(
+        initialTarget: initialTarget,
+        initialHours: initialHours,
+        initialMinutes: initialMinutes,
       ),
     );
-    target.dispose();
-    hours.dispose();
-    minutes.dispose();
     if (result == null || !mounted) return;
-    final targetHours = double.tryParse(result[0]);
-    final sleepHours = int.tryParse(result[1]);
-    final sleepMinutes = int.tryParse(result[2]);
-    if (targetHours == null || sleepHours == null || sleepMinutes == null ||
-        targetHours < 1 || sleepHours < 0 || sleepHours > 23 ||
-        sleepMinutes < 0 || sleepMinutes > 59) {
+    final targetHours = double.tryParse(result[0].trim().replaceAll(',', '.'));
+    final sleepHours = int.tryParse(result[1].trim());
+    final sleepMinutes = int.tryParse(result[2].trim());
+    if (targetHours == null ||
+        sleepHours == null ||
+        sleepMinutes == null ||
+        targetHours < 1 ||
+        targetHours > 24 ||
+        sleepHours < 0 ||
+        sleepHours > 23 ||
+        sleepMinutes < 0 ||
+        sleepMinutes > 59) {
       _showMessage('Durasi tidur tidak valid.');
       return;
     }
@@ -626,35 +887,439 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
         targetHours: targetHours,
         sleepHours: sleepHours,
         sleepMinutes: sleepMinutes,
+        date: _selectedDate,
       ),
       'Catatan tidur berhasil disimpan.',
     );
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _buildSleepBars(List<SleepBar> bars) {
+    return SizedBox(
+      height: 82,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: bars.map((bar) {
+          final height = 12 + bar.heightPercent.clamp(0, 100) * 0.52;
+          return Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Container(
+                    height: height.toDouble(),
+                    decoration: BoxDecoration(
+                      color: bar.isLatest ? _olive : const Color(0xFFE8EDD0),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(5),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(bar.dayInitial, style: const TextStyle(fontSize: 10)),
+                ],
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Future<void> _deleteHabit(HabitEntry habit) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus kebiasaan?'),
+        content: Text('Kebiasaan “${habit.title}” akan diarsipkan.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _runAction(
+      () => _service!.deleteHabit(habit.id),
+      'Kebiasaan berhasil diarsipkan.',
+    );
+  }
+
+  Future<void> _showFocusDialog() async {
+    final value = await showDialog<int>(
+      context: context,
+      builder: (context) => const _NumberInputDialog(
+        title: 'Tambah waktu fokus',
+        labelText: 'Durasi (menit)',
+        initialValue: '30',
+      ),
+    );
+    if (value == null || value < 1 || !mounted) return;
+    await _runAction(
+      () => _service!.addFocusTime(value, date: _selectedDate),
+      'Waktu fokus berhasil ditambahkan.',
+    );
+  }
+}
+
+class _AddHabitDialog extends StatefulWidget {
+  const _AddHabitDialog();
+
+  @override
+  State<_AddHabitDialog> createState() => _AddHabitDialogState();
+}
+
+class _AddHabitDialogState extends State<_AddHabitDialog> {
+  final _title = TextEditingController();
+  final _target = TextEditingController(text: '1');
+  final _unit = TextEditingController(text: 'kali');
+  String _category = 'exercise';
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _target.dispose();
+    _unit.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Tambah kebiasaan baru'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _title,
+              decoration: const InputDecoration(labelText: 'Judul kebiasaan'),
+            ),
+            DropdownButtonFormField<String>(
+              initialValue: _category,
+              decoration: const InputDecoration(labelText: 'Kategori'),
+              items: const [
+                DropdownMenuItem(value: 'water', child: Text('Hidrasi')),
+                DropdownMenuItem(value: 'food', child: Text('Pola makan')),
+                DropdownMenuItem(value: 'exercise', child: Text('Olahraga')),
+                DropdownMenuItem(
+                  value: 'sleep',
+                  child: Text('Kualitas tidur'),
+                ),
+                DropdownMenuItem(
+                  value: 'mindfulness',
+                  child: Text('Mindfulness'),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => _category = value);
+              },
+            ),
+            TextField(
+              controller: _target,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Target'),
+            ),
+            TextField(
+              controller: _unit,
+              decoration: const InputDecoration(labelText: 'Satuan'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(
+            context,
+            [_title.text, _category, _target.text, _unit.text],
+          ),
+          child: const Text('Simpan'),
+        ),
+      ],
+    );
+  }
+}
+
+class _NumberInputDialog extends StatefulWidget {
+  const _NumberInputDialog({
+    required this.title,
+    required this.labelText,
+    required this.initialValue,
+  });
+
+  final String title;
+  final String labelText;
+  final String initialValue;
+
+  @override
+  State<_NumberInputDialog> createState() => _NumberInputDialogState();
+}
+
+class _NumberInputDialogState extends State<_NumberInputDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialValue,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        keyboardType: TextInputType.number,
+        decoration: InputDecoration(labelText: widget.labelText),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.pop(context, int.tryParse(_controller.text.trim())),
+          child: const Text('Simpan'),
+        ),
+      ],
+    );
+  }
+}
+
+class _SleepDialog extends StatefulWidget {
+  const _SleepDialog({
+    required this.initialTarget,
+    required this.initialHours,
+    required this.initialMinutes,
+  });
+
+  final String initialTarget;
+  final String initialHours;
+  final String initialMinutes;
+
+  @override
+  State<_SleepDialog> createState() => _SleepDialogState();
+}
+
+class _SleepDialogState extends State<_SleepDialog> {
+  late final TextEditingController _target = TextEditingController(
+    text: widget.initialTarget,
+  );
+  late final TextEditingController _hours = TextEditingController(
+    text: widget.initialHours,
+  );
+  late final TextEditingController _minutes = TextEditingController(
+    text: widget.initialMinutes,
+  );
+
+  @override
+  void dispose() {
+    _target.dispose();
+    _hours.dispose();
+    _minutes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Catat tidur'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _target,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(labelText: 'Target (jam)'),
+            ),
+            TextField(
+              controller: _hours,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Durasi jam'),
+            ),
+            TextField(
+              controller: _minutes,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Durasi menit'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(
+            context,
+            [_target.text, _hours.text, _minutes.text],
+          ),
+          child: const Text('Simpan'),
+        ),
+      ],
+    );
+  }
+}
+
+class _BottleIllustration extends StatelessWidget {
+  const _BottleIllustration({required this.progress});
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    const border = Color(0xFFD6B84C);
+    const liquid = Color(0xFFF3DF83);
+    return SizedBox(
+      width: 92,
+      height: 158,
+      child: Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(top: 28),
+            width: 78,
+            height: 130,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF8D9),
+              border: Border.all(color: border, width: 3),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  FractionallySizedBox(
+                    heightFactor: progress,
+                    widthFactor: 1,
+                    child: Container(color: liquid.withValues(alpha: 0.75)),
+                  ),
+                  Container(
+                    height: 26,
+                    width: double.infinity,
+                    alignment: Alignment.center,
+                    color: const Color(0xFFD4B945),
+                    child: const Text(
+                      'KoSehat',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.only(top: 12),
+            width: 34,
+            height: 24,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFE995),
+              border: Border.all(color: border, width: 3),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(6),
+              ),
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.only(top: 2),
+            width: 28,
+            height: 14,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFE995),
+              border: Border.all(color: border, width: 2),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.label, required this.value, required this.icon});
+  const _SummaryCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.subtitle,
+    this.onTap,
+  });
 
   final String label;
   final String value;
   final IconData icon;
+  final String? subtitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, color: Colors.teal),
-          const SizedBox(height: 8),
-          Text(label),
-          const SizedBox(height: 4),
-          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-        ]),
+      margin: EdgeInsets.zero,
+      color: Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFDDE2D8)),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: const Color(0xFF579C91)),
+              const SizedBox(height: 8),
+              Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: Colors.blueGrey),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

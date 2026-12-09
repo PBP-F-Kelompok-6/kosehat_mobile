@@ -17,22 +17,22 @@ class HabitService {
 
   final CookieRequest request;
 
-  // These paths mirror the existing PTS habit_tracker URLs. Keep them here so
-  // a future DRF contract change only affects this module's adapter.
-  static const _habitsPath = '/habit-tracker/api/habits/';
-  static const _addHabitPath = '/habit-tracker/api/add/';
-  static const _togglePath = '/habit-tracker/api/toggle/';
-  static const _progressPath = '/habit-tracker/api/progress/';
-  static const _deletePath = '/habit-tracker/api/delete/';
-  static const _energyPath = '/habit-tracker/api/energy/';
-  static const _focusPath = '/habit-tracker/api/focus/add/';
-  static const _sleepPath = '/habit-tracker/api/sleep/settings/';
-  static const _hydrationPath = '/habit-tracker/api/hydration/add/';
+  static const _csrfPath = '/habit-tracker/api/v1/csrf/';
+  static const _habitsPath = '/habit-tracker/api/v1/summary/';
+  static const _addHabitPath = '/habit-tracker/api/v1/habits/';
+  static const _togglePath = '/habit-tracker/api/v1/habits/';
+  static const _progressPath = '/habit-tracker/api/v1/habits/';
+  static const _deletePath = '/habit-tracker/api/v1/habits/';
+  static const _focusPath = '/habit-tracker/api/v1/focus/';
+  static const _sleepPath = '/habit-tracker/api/v1/sleep/';
+  static const _hydrationPath = '/habit-tracker/api/v1/hydration/';
 
   Future<HabitDashboard> fetchHabits({DateTime? date}) async {
     try {
       final response = await request.get(ApiConfig.url(_withDate(_habitsPath, date)));
-      return HabitDashboard.fromJson(_responseMap(response));
+      return HabitDashboard.fromJson(
+        _responseMap(response, requireDashboardKeys: true),
+      );
     } on FormatException {
       throw const HabitApiException(
         'API habit mengembalikan response bukan JSON. Periksa endpoint '
@@ -56,7 +56,7 @@ class HabitService {
   }
 
   Future<void> toggleHabit(int habitId, {DateTime? date}) async {
-    await _post(_withDate('$_togglePath$habitId/', date), const {});
+    await _post(_withDate('$_togglePath$habitId/toggle/', date), const {});
   }
 
   Future<void> addHabitProgress(
@@ -64,24 +64,25 @@ class HabitService {
     int additionalValue, {
     DateTime? date,
   }) async {
-    await _post(_withDate('$_progressPath$habitId/', date), <String, String>{
-      'additional_value': '$additionalValue',
-    });
+    await _post(
+      _withDate('$_progressPath$habitId/progress/', date),
+      <String, String>{'additional_value': '$additionalValue'},
+    );
   }
 
   Future<void> deleteHabit(int habitId) async {
-    await _post('$_deletePath$habitId/', const {});
-  }
-
-  Future<void> saveEnergy({required int focusMinutes, DateTime? date}) async {
-    await _post(_withDate(_energyPath, date), <String, String>{
-      'focus_minutes': '$focusMinutes',
-    });
+    await _post('$_deletePath$habitId/archive/', const {});
   }
 
   Future<void> addFocusTime(int additionalMinutes, {DateTime? date}) async {
     await _post(_withDate(_focusPath, date), <String, String>{
       'additional_minutes': '$additionalMinutes',
+    });
+  }
+
+  Future<void> setFocusTarget(int focusMinutes, {DateTime? date}) async {
+    await _post(_withDate(_focusPath, date), <String, String>{
+      'focus_minutes': '$focusMinutes',
     });
   }
 
@@ -93,8 +94,7 @@ class HabitService {
   }) async {
     await _post(_withDate(_sleepPath, date), <String, String>{
       'target_hours': '$targetHours',
-      'sleep_hours': '$sleepHours',
-      'sleep_minutes': '$sleepMinutes',
+      'duration_minutes': '${sleepHours * 60 + sleepMinutes}',
     });
   }
 
@@ -109,6 +109,17 @@ class HabitService {
     Map<String, String> data,
   ) async {
     try {
+      final csrfResponse = await request.get(ApiConfig.url(_csrfPath));
+      final cookieToken = request.cookies['csrftoken']?.value;
+      final bodyToken = csrfResponse is Map
+          ? csrfResponse['csrf_token']?.toString()
+          : null;
+      final csrfToken = (cookieToken != null && cookieToken.isNotEmpty)
+          ? cookieToken
+          : bodyToken;
+      if (csrfToken != null && csrfToken.isNotEmpty) {
+        request.headers['X-CSRFToken'] = csrfToken;
+      }
       final response = await request.post(ApiConfig.url(path), data);
       return _responseMap(response);
     } on FormatException {
@@ -119,7 +130,10 @@ class HabitService {
     }
   }
 
-  Map<String, dynamic> _responseMap(dynamic response) {
+  Map<String, dynamic> _responseMap(
+    dynamic response, {
+    bool requireDashboardKeys = false,
+  }) {
     if (response is Map) {
       final map = Map<String, dynamic>.from(response);
       if (map['status'] == false) {
@@ -127,10 +141,56 @@ class HabitService {
           map['message']?.toString() ?? 'Permintaan habit gagal.',
         );
       }
+      final detail = map['detail'];
+      if (detail != null && detail.toString().isNotEmpty) {
+        throw HabitApiException(detail.toString());
+      }
+      final errors = map['errors'];
+      if (errors is Map && errors.isNotEmpty) {
+        throw HabitApiException(_extractErrorMessage(errors));
+      }
+      if (_isFieldErrorMap(map)) {
+        throw HabitApiException(_extractErrorMessage(map));
+      }
+      if (requireDashboardKeys &&
+          (!map.containsKey('habits') || !map.containsKey('summary'))) {
+        throw const HabitApiException('Format response dashboard tidak valid.');
+      }
       return map;
     }
 
     throw const HabitApiException('Format response habit tidak valid.');
+  }
+
+  bool _isFieldErrorMap(Map<String, dynamic> map) {
+    if (map.isEmpty) return false;
+    var hasStringList = false;
+    for (final value in map.values) {
+      if (value is List &&
+          value.isNotEmpty &&
+          value.every((item) => item is String)) {
+        hasStringList = true;
+      } else if (value is! List) {
+        return false;
+      }
+    }
+    return hasStringList;
+  }
+
+  String _extractErrorMessage(Map<dynamic, dynamic> errors) {
+    for (final entry in errors.entries) {
+      final value = entry.value;
+      if (value is List && value.isNotEmpty) {
+        return value.first.toString();
+      }
+      if (value is Map && value.isNotEmpty) {
+        return _extractErrorMessage(value);
+      }
+      if (value != null && value.toString().isNotEmpty) {
+        return value.toString();
+      }
+    }
+    return 'Permintaan habit gagal.';
   }
 
   String _withDate(String path, DateTime? date) {

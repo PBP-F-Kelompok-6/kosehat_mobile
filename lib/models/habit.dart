@@ -22,16 +22,19 @@ class HabitEntry {
   final String loggedTime;
 
   factory HabitEntry.fromJson(Map<String, dynamic> json) {
+    final log = _asMap(json['log']);
     return HabitEntry(
       id: _asInt(json['id']),
       title: _asString(json['title']),
       category: _asString(json['category']),
       targetValue: _asInt(json['target_value']),
       unit: _asString(json['unit']),
-      currentValue: _asInt(json['current_value']),
-      progressPercent: _asInt(json['progress_percent']),
-      isCompleted: _asBool(json['is_completed']),
-      loggedTime: _asString(json['logged_time']),
+      currentValue: _asInt(log['current_value'] ?? json['current_value']),
+      progressPercent: _asInt(
+        log['progress_percent'] ?? json['progress_percent'],
+      ),
+      isCompleted: _asBool(log['is_completed'] ?? json['is_completed']),
+      loggedTime: _asString(log['logged_time'] ?? json['logged_time']),
     );
   }
 }
@@ -70,7 +73,20 @@ class HabitSummary {
   factory HabitSummary.fromJson(Map<String, dynamic> json) {
     final hydrationJson = _asMap(json['hydration']);
     final sleepJson = _asMap(json['sleep']);
+    final focusJson = _asMap(json['focus']);
+    final hasFocusMap = focusJson.isNotEmpty;
     final consistencyJson = json['weekly_consistency'];
+
+    final targetFocusMinutes = _asInt(
+      hasFocusMap ? focusJson['focus_minutes'] : json['target_focus_minutes'],
+    );
+    final loggedFocusMinutes = _asInt(
+      hasFocusMap
+          ? focusJson['logged_focus_minutes']
+          : json['logged_focus_minutes'],
+    );
+    final focusTimeStr = _asString(json['focus_time_str']);
+    final targetFocusStr = _asString(json['target_focus_str']);
 
     return HabitSummary(
       total: _asInt(json['total']),
@@ -78,20 +94,30 @@ class HabitSummary {
       progressPercent: _asInt(json['progress_percent']),
       streak: _asInt(json['streak']),
       bestStreak: _asInt(json['best_streak']),
-      targetFocusMinutes: _asInt(json['target_focus_minutes']),
-      loggedFocusMinutes: _asInt(json['logged_focus_minutes']),
-      focusTime: _asString(json['focus_time_str']),
-      focusTarget: _asString(json['target_focus_str']),
-      isTargetReached: _asBool(json['is_target_reached']),
+      targetFocusMinutes: targetFocusMinutes,
+      loggedFocusMinutes: loggedFocusMinutes,
+      focusTime: hasFocusMap || focusTimeStr.isEmpty
+          ? _formatMinutes(loggedFocusMinutes)
+          : focusTimeStr,
+      focusTarget: hasFocusMap || targetFocusStr.isEmpty
+          ? _formatMinutes(targetFocusMinutes)
+          : targetFocusStr,
+      isTargetReached: _asBool(
+        hasFocusMap
+            ? focusJson['focus_target_reached']
+            : json['is_target_reached'],
+      ),
       hydration: HydrationSummary.fromJson(hydrationJson),
       sleep: SleepSummary.fromJson(sleepJson),
       weeklyConsistency: consistencyJson is List
           ? consistencyJson
-              .whereType<Map>()
-              .map((item) => WeeklyConsistency.fromJson(
+                .whereType<Map>()
+                .map(
+                  (item) => WeeklyConsistency.fromJson(
                     Map<String, dynamic>.from(item),
-                  ))
-              .toList()
+                  ),
+                )
+                .toList()
           : const [],
     );
   }
@@ -125,23 +151,73 @@ class HydrationSummary {
 
 class SleepSummary {
   const SleepSummary({
+    required this.durationMinutes,
     required this.lastNight,
     required this.targetHours,
     required this.target,
     required this.status,
+    required this.bars,
   });
 
+  final int durationMinutes;
   final String lastNight;
   final double targetHours;
   final String target;
   final String status;
+  final List<SleepBar> bars;
 
   factory SleepSummary.fromJson(Map<String, dynamic> json) {
+    final durationMinutes = _asInt(json['duration_minutes']);
+    final targetHours = _asDouble(json['target_hours']);
+    final lastNightStr = _asString(json['last_night_str']);
+    final targetStr = _asString(json['target_str']);
     return SleepSummary(
-      lastNight: _asString(json['last_night_str']),
-      targetHours: _asDouble(json['target_hours']),
-      target: _asString(json['target_str']),
-      status: _asString(json['status']),
+      durationMinutes: durationMinutes,
+      lastNight: lastNightStr.isNotEmpty
+          ? lastNightStr
+          : _formatDuration(durationMinutes),
+      targetHours: targetHours,
+      target: targetStr.isNotEmpty
+          ? targetStr
+          : '${_formatHours(targetHours)} jam',
+      status: _asString(json['sleep_status'] ?? json['status']),
+      bars: json['bars'] is List
+          ? (json['bars'] as List)
+                .whereType<Map>()
+                .map(
+                  (item) => SleepBar.fromJson(Map<String, dynamic>.from(item)),
+                )
+                .toList()
+          : const [],
+    );
+  }
+}
+
+class SleepBar {
+  const SleepBar({
+    required this.date,
+    required this.dayInitial,
+    required this.durationMinutes,
+    required this.duration,
+    required this.heightPercent,
+    required this.isLatest,
+  });
+
+  final String date;
+  final String dayInitial;
+  final int durationMinutes;
+  final String duration;
+  final int heightPercent;
+  final bool isLatest;
+
+  factory SleepBar.fromJson(Map<String, dynamic> json) {
+    return SleepBar(
+      date: _asString(json['date']),
+      dayInitial: _asString(json['day_initial']),
+      durationMinutes: _asInt(json['duration_minutes']),
+      duration: _asString(json['duration_str']),
+      heightPercent: _asInt(json['height_percent']),
+      isLatest: _asBool(json['is_latest']),
     );
   }
 }
@@ -188,14 +264,15 @@ class HabitDashboard {
     final summaryJson = _asMap(json['summary']);
 
     return HabitDashboard(
-      selectedDate: _asString(json['selected_date']),
+      selectedDate: _asString(json['selected_date'] ?? json['date']),
       habits: habitsJson is List
           ? habitsJson
-              .whereType<Map>()
-              .map((item) => HabitEntry.fromJson(
-                    Map<String, dynamic>.from(item),
-                  ))
-              .toList()
+                .whereType<Map>()
+                .map(
+                  (item) =>
+                      HabitEntry.fromJson(Map<String, dynamic>.from(item)),
+                )
+                .toList()
           : const [],
       summary: HabitSummary.fromJson(summaryJson),
     );
@@ -218,6 +295,23 @@ bool _asBool(Object? value) {
 }
 
 String _asString(Object? value) => value?.toString() ?? '';
+
+String _formatMinutes(int minutes) {
+  final safeMinutes = minutes < 0 ? 0 : minutes;
+  final hours = safeMinutes ~/ 60;
+  final mins = safeMinutes % 60;
+  if (hours > 0 && mins > 0) return '${hours}j ${mins}m';
+  if (hours > 0) return '${hours}j';
+  return '${mins}m';
+}
+
+String _formatDuration(int minutes) => _formatMinutes(minutes);
+
+String _formatHours(double hours) {
+  return hours == hours.roundToDouble()
+      ? hours.toInt().toString()
+      : hours.toString();
+}
 
 Map<String, dynamic> _asMap(Object? value) {
   if (value is Map) return Map<String, dynamic>.from(value);
