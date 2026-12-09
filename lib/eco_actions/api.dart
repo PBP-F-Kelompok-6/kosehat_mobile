@@ -9,9 +9,6 @@ import 'http_client.dart'
     if (dart.library.js_interop) 'http_client_web.dart'
     as platform;
 import 'models.dart';
-import 'csrf_cookie.dart'
-    if (dart.library.js_interop) 'csrf_cookie_web.dart'
-    as browser_csrf;
 
 class EcoApiException implements Exception {
   final String message;
@@ -33,7 +30,9 @@ abstract class EcoRepository {
 
 class CookieEcoRepository implements EcoRepository {
   final CookieRequest request;
-  CookieEcoRepository(this.request);
+  final http.Client Function() _createClient;
+  CookieEcoRepository(this.request, {http.Client Function()? createClient})
+    : _createClient = createClient ?? platform.createClient;
   String url(String path) => ApiConfig.url('/eco-actions/api/$path');
 
   Future<Map<String, dynamic>> call(
@@ -48,26 +47,43 @@ class CookieEcoRepository implements EcoRepository {
       if (method == 'GET') {
         decoded = await request.get(url(path));
       } else {
-        final token =
-            browser_csrf.browserCsrfToken() ??
-            request.cookies['csrftoken']?.value ??
-            request.headers['X-CSRFToken'];
-        if (token == null || token.isEmpty) {
+        // Fetch the current, possibly rotated token using the same session.
+        // Web cannot read a CSRF cookie scoped to a different backend host.
+        final csrfResponse = await request.get(
+          ApiConfig.url('/auth/api/csrf/'),
+        );
+        final token = csrfResponse is Map ? csrfResponse['csrfToken'] : null;
+        if (token is! String || token.isEmpty) {
           throw EcoApiException(
             'Token CSRF tidak tersedia. Silakan masuk kembali atau hubungi pengelola autentikasi.',
           );
         }
         if (method == 'POST') {
           request.headers['X-CSRFToken'] = token;
-          decoded = await request.postJson(url(path), jsonEncode(data));
+          // Native HTTPS requests have no browser-provided Referer. Django
+          // requires a same-origin HTTPS Referer when Origin is absent.
+          final previousReferer = request.headers['Referer'];
+          if (!kIsWeb) request.headers['Referer'] = Uri.parse(url(path)).origin;
+          try {
+            decoded = await request.postJson(url(path), jsonEncode(data));
+          } finally {
+            if (!kIsWeb) {
+              if (previousReferer == null) {
+                request.headers.remove('Referer');
+              } else {
+                request.headers['Referer'] = previousReferer;
+              }
+            }
+          }
         } else {
-          final client = platform.createClient();
+          final client = _createClient();
           try {
             final headers = Map<String, String>.from(request.headers);
             if (kIsWeb) {
               headers.removeWhere((key, _) => key.toLowerCase() == 'cookie');
             }
             headers['X-CSRFToken'] = token;
+            if (!kIsWeb) headers['Referer'] = Uri.parse(url(path)).origin;
             headers['Content-Type'] = 'application/json';
             final uri = Uri.parse(url(path));
             final response = method == 'PUT'

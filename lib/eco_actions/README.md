@@ -2,7 +2,7 @@
 
 Eco Actions reads the `CookieRequest` supplied by the application Provider and builds all URLs with `ApiConfig.url` (`KOSEHAT_BASE_URL`). The module does not create a login session or change authentication. The overview uses the current week's summary and up to three latest check-ins across all dates; history and check-in success can select a past week.
 
-`pbp_django_auth` 0.4.0 supports GET and POST only. PUT and DELETE use an HTTP client with the shared request's session cookie and CSRF header; on web the browser sends cookies with credentials. All mutations require the current `csrftoken`; on Flutter Web, Eco Actions reads the browser cookie when available, and otherwise uses the shared request cookies or `X-CSRFToken` header. If unavailable, the UI reports the missing CSRF token instead of bypassing protection. Authentication & Profile must provide a working session and expose the current CSRF token, including after rotation on login. Cookie availability, browser credentials, CORS, CSRF trusted origins, and secure cookie settings need end-to-end verification for the deployed origins. The merged Django code provides JSON login, logout and profile endpoints; deployment and security settings still require verification.
+`pbp_django_auth` 0.4.0 supports GET and POST only. PUT and DELETE use an HTTP client with the shared request's session cookie and CSRF header; on web the browser sends cookies with credentials. Before every mutation, Eco Actions obtains the current token from `/auth/api/csrf/` through the shared session and sends it in `X-CSRFToken`. Native requests also send the backend origin as the HTTPS Referer. If the token is unavailable, the UI reports the error instead of bypassing protection. Authentication & Profile must provide a working session and expose the current CSRF token, including after rotation on login. Cookie availability, browser credentials, CORS, CSRF trusted origins, and secure cookie settings need end-to-end verification for the deployed origins. The merged Django code provides JSON login, logout and profile endpoints; deployment and security settings still require verification.
 
 To run locally after group authentication is available:
 
@@ -30,3 +30,5 @@ flutter run -d chrome --web-port=57093 --dart-define=KOSEHAT_BASE_URL=http://127
 ```
 
 Use matching frontend and backend hostnames so the CSRF cookie is visible to the web client. This configuration does not disable CSRF. For different hosts or domains, the shared authentication flow must provide the token securely; do not assume browser JavaScript can read a cookie scoped to another host.
+
+For Flutter Web on a fixed local port against PWS, configure that exact origin in both `KOSEHAT_EXTRA_CORS_ALLOWED_ORIGINS` and `KOSEHAT_EXTRA_CSRF_TRUSTED_ORIGINS` on the server. Browsers must allow the cross-site session and CSRF cookies.
