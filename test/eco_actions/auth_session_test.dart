@@ -112,7 +112,7 @@ void main() {
     },
   );
   test(
-    'native PUT and DELETE retain the session, fresh CSRF and HTTPS referer',
+    'native PUT, PATCH and DELETE retain the session, fresh CSRF and HTTPS referer',
     () async {
       final request = SessionRequest();
       await AuthApi(request).login('tester', 'password');
@@ -156,8 +156,9 @@ void main() {
         ),
         id: 1,
       );
+      await repo.call('PATCH', 'check-ins/1/', {'reusable_bottle': true});
       await repo.delete(1);
-      expect(seen, ['PUT', 'DELETE']);
+      expect(seen, ['PUT', 'PATCH', 'DELETE']);
     },
   );
   testWidgets(

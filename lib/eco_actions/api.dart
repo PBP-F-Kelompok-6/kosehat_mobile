@@ -86,13 +86,20 @@ class CookieEcoRepository implements EcoRepository {
             if (!kIsWeb) headers['Referer'] = Uri.parse(url(path)).origin;
             headers['Content-Type'] = 'application/json';
             final uri = Uri.parse(url(path));
-            final response = method == 'PUT'
-                ? await client.put(
-                    uri,
-                    headers: headers,
-                    body: jsonEncode(data),
-                  )
-                : await client.delete(uri, headers: headers);
+            final response = switch (method) {
+              'PUT' => await client.put(
+                uri,
+                headers: headers,
+                body: jsonEncode(data),
+              ),
+              'PATCH' => await client.patch(
+                uri,
+                headers: headers,
+                body: jsonEncode(data),
+              ),
+              'DELETE' => await client.delete(uri, headers: headers),
+              _ => throw EcoApiException('Metode HTTP tidak didukung.'),
+            };
             decoded = jsonDecode(response.body);
             if (response.statusCode >= 400 &&
                 decoded is Map &&
