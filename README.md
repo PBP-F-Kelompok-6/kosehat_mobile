@@ -45,6 +45,7 @@ Aplikasi mobile ini terhubung secara _real-time_ dengan situs web utama Django K
 | `authentication`      | `POST` | `/auth/api/login/`            | Autentikasi pengguna                            |
 | `authentication`      | `POST` | `/auth/api/logout/`           | Logout pengguna                                 |
 | `authentication`      | `GET`  | `/auth/api/profile/`          | Mengambil data profil user terautentikasi       |
+| `authentication`      | `POST` | `/auth/api/profile/`          | Menyimpan preferensi kesehatan (kontrak sementara) |
 | `meal_planner`        | `GET`  | `/meal/api/plans/`            | Mengambil daftar jadwal meal plan               |
 | `meal_planner`        | `POST` | `/meal/api/create-flutter/`   | Menambahkan rencana makan baru                  |
 | `habit_tracker`       | `GET`  | `/habit/api/habits/`          | Mengambil data log habit pengguna               |
@@ -54,6 +55,10 @@ Aplikasi mobile ini terhubung secara _real-time_ dengan situs web utama Django K
 | `recipe_catalog`      | `POST` | `/recipe/api/create-flutter/` | Menambahkan resep baru dari aplikasi mobile     |
 
 ---
+
+Flutter mengirim `username` dan `password` sebagai data form saat login. Login menggunakan cookie sesi Django. Login, logout, dan penyimpanan preferensi mengharapkan boolean `status` atau `success` bernilai `true` pada respons berhasil.
+
+Sampai API PWS tersedia, Flutter mengasumsikan preferensi dikirim sebagai JSON dengan field `health_goal`, `activity_level`, `daily_calorie_target`, `daily_water_intake_target`, dan `dietary_restrictions`. Respons GET dapat memuat field tersebut di tingkat teratas atau di objek `profile`.
 
 ## 🔗 Link Desain & Deployment
 
