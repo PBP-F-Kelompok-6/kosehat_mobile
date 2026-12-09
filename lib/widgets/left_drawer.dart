@@ -6,6 +6,7 @@ import 'package:kosehat_mobile/screens/habit_tracker_page.dart';
 import 'package:kosehat_mobile/screens/dashboard_analytics_page.dart';
 import 'package:kosehat_mobile/screens/login_page.dart';
 import 'package:kosehat_mobile/screens/recipe_catalog_page.dart';
+import 'package:kosehat_mobile/eco_actions/eco_pages.dart';
 import 'package:kosehat_mobile/services/auth_api.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
@@ -111,6 +112,11 @@ class _LeftDrawerState extends State<LeftDrawer> {
             leading: const Icon(Icons.menu_book_outlined),
             title: const Text('Katalog Resep & Eco-Mindfulness'),
             onTap: _loggingOut ? null : () => _open(const RecipeCatalogPage()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.eco_outlined),
+            title: const Text('Eco Actions'),
+            onTap: _loggingOut ? null : () => _open(const EcoOverviewPage()),
           ),
           const Divider(),
           ListTile(
