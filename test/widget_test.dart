@@ -29,7 +29,7 @@ void main() {
   ) async {
     final request = _FakeCookieRequest();
     await _login(tester, request);
-    expect(find.text('Selamat Datang di KoSehat Mobile!'), findsOneWidget);
+    expect(find.text('Selamat datang di KoSehat!'), findsOneWidget);
     expect(request.loginData, {
       'username': 'zidane',
       'password': 'contoh sandi',
@@ -137,7 +137,10 @@ Future<void> _login(WidgetTester tester, _FakeCookieRequest request) async {
 Future<void> _openDrawerItem(WidgetTester tester, String title) async {
   await tester.tap(find.byTooltip('Open navigation menu'));
   await tester.pumpAndSettle();
-  final item = find.text(title);
+  final item = find.descendant(
+    of: find.byType(Drawer),
+    matching: find.text(title),
+  );
   await tester.scrollUntilVisible(
     item,
     160,

@@ -188,11 +188,19 @@ void main() {
         'Eco Actions',
         'Keluar',
       ]) {
-        expect(find.text(name), findsOneWidget);
+        expect(
+          find.descendant(of: find.byType(Drawer), matching: find.text(name)),
+          findsOneWidget,
+        );
       }
       await tester.drag(find.byType(Drawer), const Offset(0, -400));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Eco Actions'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Drawer),
+          matching: find.text('Eco Actions'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.byType(EcoOverviewPage), findsOneWidget);
       expect(
