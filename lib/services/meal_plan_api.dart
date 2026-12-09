@@ -40,10 +40,24 @@ class MealPlanApi {
         .toList();
   }
 
+  Future<void> _prepareCsrfToken() async {
+    final dynamic response = await request
+        .get(ApiConfig.url('/auth/api/csrf/'))
+        .timeout(const Duration(seconds: 10));
+    final token = response is Map<String, dynamic>
+        ? response['csrfToken']?.toString()
+        : null;
+    if (token == null || token.isEmpty) {
+      throw const MealPlanApiException(
+        'Token keamanan dari Django tidak tersedia. Restart backend lalu coba lagi.',
+      );
+    }
+    request.headers['X-CSRFToken'] = token;
+  }
+
   Future<Map<String, dynamic>> estimateCalories(String ingredients) async {
-    final csrf = request.cookies['csrftoken']?.value;
-    if (csrf != null && csrf.isNotEmpty) request.headers['X-CSRFToken'] = csrf;
     try {
+      await _prepareCsrfToken();
       final response = await request
           .post(ApiConfig.url('/meal-planner/hitung-kalori/'), {
             'ingredients': ingredients,
@@ -74,9 +88,8 @@ class MealPlanApi {
   }
 
   Future<void> createPlan(MealPlan plan) async {
-    final csrf = request.cookies['csrftoken']?.value;
-    if (csrf != null && csrf.isNotEmpty) request.headers['X-CSRFToken'] = csrf;
     try {
+      await _prepareCsrfToken();
       final response = await request.post(
         ApiConfig.url('/meal/api/create-flutter/'),
         plan.toJson().map(
@@ -114,3 +127,5 @@ class MealPlanApiException implements Exception {
   const MealPlanApiException(this.message);
   final String message;
 }
+
+

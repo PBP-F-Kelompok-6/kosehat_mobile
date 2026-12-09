@@ -19,6 +19,7 @@ class MyApp extends StatelessWidget {
       create: (_) => CookieRequest(),
       child: MaterialApp(
         title: 'KoSehat Mobile',
+        debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
           useMaterial3: true,
@@ -28,3 +29,4 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+
