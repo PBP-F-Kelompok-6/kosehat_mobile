@@ -145,7 +145,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Tambah kebiasaan'));
+    final addHabitButton = find.byTooltip('Tambah kebiasaan');
+    await tester.scrollUntilVisible(
+      addHabitButton,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(addHabitButton);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Olahraga ringan');
     await tester.tap(find.text('Simpan'));
@@ -171,14 +178,15 @@ void main() {
     await tester.pumpAndSettle();
 
     final scrollable = find.byType(Scrollable).first;
+    final sleepSettings = find.byTooltip('Pengaturan & Catat Tidur');
     await tester.scrollUntilVisible(
-      find.text('Kualitas tidur'),
+      sleepSettings,
       300,
       scrollable: scrollable,
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Kualitas tidur'));
+    await tester.tap(sleepSettings);
     await tester.pumpAndSettle();
     expect(find.text('7'), findsOneWidget);
     expect(find.text('24'), findsOneWidget);
@@ -191,6 +199,37 @@ void main() {
       'target_hours': '7.5',
       'duration_minutes': '444',
     });
+  });
+
+  testWidgets('submits focus target via settings and focus session via + Tambah', (
+    tester,
+  ) async {
+    final request = _FakeHabitRequest();
+    await tester.pumpWidget(
+      Provider<CookieRequest>.value(
+        value: request,
+        child: const MaterialApp(home: HabitTrackerPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Pengaturan waktu fokus'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '210');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(request.lastPostUrl, contains('/habit-tracker/api/v1/focus/'));
+    expect(request.lastPostData, {'focus_minutes': '210'});
+
+    await tester.tap(find.text('+ Tambah'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '45');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(request.lastPostUrl, contains('/habit-tracker/api/v1/focus/'));
+    expect(request.lastPostData, {'additional_minutes': '45'});
   });
 
   testWidgets('navigates to HabitTrackerPage from LeftDrawer', (tester) async {
@@ -239,6 +278,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Konsistensi mingguan'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    expect(
+      find.text(
+        'Konsistensi kecil setiap hari membantu membentuk kebiasaan yang lebih sehat.',
+      ),
+      findsNothing,
+    );
   });
 }
 
@@ -327,7 +373,7 @@ Map<String, dynamic> _dashboardResponse() {
         {
           'date': '2026-12-09',
           'day_name': 'Rab',
-          'percent': 75,
+          'percent': 100,
           'is_current': true,
           'is_future': false,
         },
