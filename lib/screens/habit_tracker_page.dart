@@ -15,7 +15,6 @@ class HabitTrackerPage extends StatefulWidget {
 
 class _HabitTrackerPageState extends State<HabitTrackerPage> {
   static const _olive = Color(0xFF3F4A17);
-  static const _cream = Color(0xFFF4F3EA);
   static const _yellow = Color(0xFFF3DF83);
 
   HabitService? _service;
@@ -132,7 +131,7 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
-          _buildIntro(dashboard),
+          _buildIntro(),
           const SizedBox(height: 12),
           _buildDateSelector(),
           const SizedBox(height: 16),
@@ -150,27 +149,43 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
     );
   }
 
-  Widget _buildIntro(HabitDashboard dashboard) {
-    return Card(
-      color: _cream,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('TRACKER KESEHATAN',
-                style: TextStyle(
-                    color: _olive.withValues(alpha: 0.75),
-                    letterSpacing: 1.1,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold)),
-            const SizedBox(height: 6),
-            const Text('Catat kebiasaan sehatmu hari ini.',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 6),
-            Text('Tanggal aktif: ${dashboard.selectedDate}'),
-          ],
-        ),
+  Widget _buildIntro() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'TRACKER KESEHATAN',
+            style: TextStyle(
+              color: _olive.withValues(alpha: 0.75),
+              letterSpacing: 1.1,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Kenali pola yang bikin badanmu terasa lebih enak.',
+            style: TextStyle(
+              color: _olive,
+              fontFamily: 'Georgia',
+              fontSize: 25,
+              height: 1.1,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Catat kebiasaan sederhana dan lihat hubungan antara tidur, '
+            'hidrasi, serta energi harian.',
+            style: TextStyle(
+              color: Colors.blueGrey.shade700,
+              fontSize: 14,
+              height: 1.35,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -179,18 +194,30 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
     final start = _selectedDate.subtract(
       Duration(days: _selectedDate.weekday - 1),
     );
-    return SizedBox(
-      height: 72,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: 7,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
+    return Column(
+      children: [
+        Text(
+          _monthLabel(_selectedDate.month),
+          style: const TextStyle(
+            color: _olive,
+            fontFamily: 'Georgia',
+            fontSize: 25,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 72,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: 7,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
           final date = start.add(Duration(days: index));
           final selected = date.year == _selectedDate.year &&
               date.month == _selectedDate.month &&
               date.day == _selectedDate.day;
-          return InkWell(
+              return InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: () {
               setState(() => _selectedDate = date);
@@ -228,9 +255,11 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
                 ],
               ),
             ),
-          );
-        },
-      ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -239,39 +268,48 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
     return labels[weekday - 1];
   }
 
+  String _monthLabel(int month) {
+    const labels = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    return labels[month - 1];
+  }
+
   Widget _buildSummary(HabitSummary summary) {
-    return Column(
+    return Row(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _SummaryCard(
-                label: 'Selesai',
-                value: '${summary.completed}/${summary.total}',
-                icon: Icons.check_circle_outline,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _SummaryCard(
-                label: 'Streak aktif',
-                value: '${summary.streak} hari',
-                icon: Icons.local_fire_department_outlined,
-              ),
-            ),
-          ],
+        Expanded(
+          child: _SummaryCard(
+            label: 'Streak aktif',
+            value: '${summary.streak} hari',
+            icon: Icons.local_fire_department_outlined,
+          ),
         ),
-        const SizedBox(height: 12),
-        Card(
-          color: Colors.white,
-          child: ListTile(
-            leading: const Icon(Icons.schedule, color: _olive),
-            title: const Text('Waktu fokus'),
-            subtitle: Text('Target ${summary.focusTarget}'),
-            trailing: Text(
-              summary.focusTime,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _SummaryCard(
+            label: 'Kebiasaan selesai',
+            value: '${summary.completed}/${summary.total}',
+            icon: Icons.check_circle_outline,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _SummaryCard(
+            label: 'Waktu fokus',
+            value: summary.focusTime,
+            icon: Icons.schedule,
           ),
         ),
       ],
