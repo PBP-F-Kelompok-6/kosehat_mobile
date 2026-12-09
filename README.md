@@ -9,7 +9,7 @@
 | 1   | **Zidane Ahdina Putra**         | `2506583953` | **Autentikasi & Profil Pengguna**           | Mengelola sistem masuk berbasis SSO UI, pendaftaran preferensi target kesehatan, dan pembaruan profil pengguna via DRF.              |
 | 2   | **Fata Akhmad Aulia**           | `2506540853` | **Meal Planner & Eco-Diet**                 | Penjadwalan menu makan harian sehat hemat kos serta fitur pencatatan pengurangan konsumsi makanan cepat saji berwadah sekali pakai.  |
 | 3   | **Ranu Ario Sulistianto**       | `2506657270` | **Health & Habit Tracker**                  | Pencatatan dan penjadwalan rutinitas harian yang seimbang meliputi olahraga ringan, durasi tidur teratur, dan asupan hidrasi harian. |
-| 4   | **Prajna Kausalya Damdami**     | `2506657213` | **Eco Actions**                             | Pencatatan aksi ramah lingkungan harian beserta poin dan ringkasan dampak mingguan (pengganti Dashboard & Impact Analytics).   |
+| 4   | **Prajna Kausalya Damdami**     | `2506657213` | **Eco Actions**                             | Pencatatan aksi ramah lingkungan harian beserta poin dan ringkasan dampak mingguan.                                                     |
 | 5   | **Dzakwan Farabi Al Muzhaffar** | `2506612436` | **Katalog Resep & Edukasi Eco-Mindfulness** | Pengelolaan katalog resep masakan sehat hemat serta fitur materi edukasi seputar kesejahteraan fisik dan mental mahasiswa kos.       |
 
 ---
@@ -24,7 +24,7 @@ Aplikasi mobile ini terhubung secara _real-time_ dengan situs web utama Django K
 
 ## 🎭 Peran / Aktor Pengguna Aplikasi
 
-- **Pengguna (Mahasiswa UI)**: Mengelola profil pribadi, menyusun jadwal perencanaan makan sehat, mencatat aktivitas olahraga harian, memantau durasi tidur dan tingkat hidrasi, serta melihat statistik perkembangan kebiasaan harian.
+- **Pengguna (Mahasiswa UI)**: Mengelola profil pribadi, menyusun jadwal perencanaan makan sehat, mencatat aktivitas olahraga harian, memantau durasi tidur dan tingkat hidrasi, mencatat aksi ramah lingkungan harian, serta melihat poin dan ringkasan dampak mingguan.
 - **Admin**: Mengelola katalog resep makanan sehat hemat, memperbarui daftar panduan olahraga ringan, serta menguraikan konten edukasi gaya hidup ramah lingkungan.
 
 ---
@@ -76,5 +76,6 @@ Flutter mengirim `username` dan `password` sebagai data form saat login. Login m
 ## 🔗 Link Desain & Deployment
 
 - **Web (PWS)**: https://dzakwan-farabi-kosehat.pws.cs.ui.ac.id
-- **Link Figma (UI)**: _(Akan menyusul setelah checkpoint 1)_
+- **Link Figma (UI)**: https://www.figma.com/design/hMQFcCGOQjJC8QqEYC8W7N/Untitled?t=swdStNdJYmVKDM9C-1
 - **Link APK Release**: _(Akan menyusul setelah pengumpulan akhir)_
+- **Video Promosi**: https://youtu.be/407BU4lCFIY
